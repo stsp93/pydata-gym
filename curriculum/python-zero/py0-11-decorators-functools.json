@@ -1,0 +1,46 @@
+{
+  "id": "py0-11-decorators-functools",
+  "track": "python-zero",
+  "module": "oop-io-capstone",
+  "order": 8,
+  "estimated_minutes": 18,
+  "title": "Decorators (@wraps), Memoization & Reusable Wrappers",
+  "from_other_langs": [
+    {
+      "concept": "Annotations / Decorators",
+      "other_lang": "Java `@Annotation` (passive metadata) / TS `@decorator`",
+      "python": "`@dec` is literally syntactic sugar for `fn = dec(fn)`!",
+      "note": "Runs once at definition time; powers `@dataclass`, `@pytest.mark`, `@torch.no_grad`, `@app.get`."
+    },
+    {
+      "concept": "Memoization",
+      "other_lang": "Manual HashMap cache wrapper",
+      "python": "`@functools.lru_cache(maxsize=None)`",
+      "note": "Built-in C-accelerated memoization decorator in the stdlib."
+    }
+  ],
+  "related_drills": [
+    "py-018",
+    "py-019",
+    "py-020"
+  ],
+  "mechanism_md": "## How `@decorator` Works Under the Hood\n\nPython decorators have **zero compiler magic**. Writing:\n\n```python\n@count_calls\ndef predict(x):\n    return 2 * x\n```\n\nis 100% identical to:\n\n```python\ndef predict(x):\n    return 2 * x\npredict = count_calls(predict)\n```\n\n### Why `@functools.wraps(func)` Is Essential\nWithout `@wraps(func)` on the inner `wrapper(*args, **kwargs)`, `predict.__name__` silently becomes `\"wrapper\"` and its docstring vanishes—breaking debuggers, FastAPI route introspection, and documentation tools.\n\n---\n\n### Your Task\n1. Implement a decorator `count_calls(func)` (using `@functools.wraps(func)`) that attaches a `.calls` integer attribute initialized to `0` on the wrapper and increments `wrapper.calls += 1` every time the decorated function is invoked.\n2. Implement a decorator `validate_non_empty(func)` (using `@wraps(func)`) for single-sequence functions `func(values)` that raises `ValueError(\"Input sequence cannot be empty\")` when `len(values) == 0`, and otherwise delegates to `func(values)`.",
+  "predict_quiz": {
+    "prompt": "When does the outer body of a decorator `dec(func)` execute?",
+    "options": [
+      "Every time the decorated function is called",
+      "Once immediately when the `def` statement finishes (module import / definition time)",
+      "Only when `functools.wraps` is called",
+      "Never until garbage collection"
+    ],
+    "answer_index": 1,
+    "explanation": "`@dec` invokes `dec(func)` once immediately at function definition time to produce the replacement `wrapper`. Only the inner `wrapper` body runs on each subsequent call!"
+  },
+  "starter_code": "from functools import wraps\n\n\ndef count_calls(func):\n    \"\"\"Decorator that preserves metadata via @wraps and tracks call count on wrapper.calls.\"\"\"\n    # TODO: Implement wrapper(*args, **kwargs) incrementing wrapper.calls\n    pass\n\n\ndef validate_non_empty(func):\n    \"\"\"Decorator raising ValueError if the first positional argument is empty.\"\"\"\n    # TODO: Check len(values) == 0 before calling func(values)\n    pass\n\n\nif __name__ == \"__main__\":\n    @count_calls\n    @validate_non_empty\n    def mean_val(xs: list[float]) -> float:\n        \"\"\"Compute arithmetic mean.\"\"\"\n        return sum(xs) / len(xs)\n\n    print(\"Mean:\", mean_val([2.0, 4.0, 6.0]), \"Calls:\", mean_val.calls, \"Name:\", mean_val.__name__)\n",
+  "test_code": "@count_calls\ndef add_one(x: int) -> int:\n    \"\"\"Increment x.\"\"\"\n    return x + 1\n\nassert add_one.__name__ == \"add_one\"\nassert add_one.__doc__ == \"Increment x.\"\nassert add_one.calls == 0\nassert add_one(4) == 5\nassert add_one(9) == 10\nassert add_one.calls == 2\n\n@validate_non_empty\ndef first_item(xs: list[int]) -> int:\n    \"\"\"Return first item.\"\"\"\n    return xs[0]\n\nassert first_item.__name__ == \"first_item\"\nassert first_item([10, 20]) == 10\nraised = False\ntry:\n    first_item([])\nexcept ValueError:\n    raised = True\nassert raised is True\n",
+  "hints": [
+    "In `count_calls(func)`, decorate `def wrapper(*args, **kwargs):` with `@wraps(func)`, increment `wrapper.calls += 1`, return `func(*args, **kwargs)`, set `wrapper.calls = 0` before returning `wrapper`.",
+    "In `validate_non_empty(func)`, decorate `def wrapper(values, *args, **kwargs):` with `@wraps(func)`, check `if len(values) == 0: raise ValueError('Input sequence cannot be empty')`, and return `func(values, *args, **kwargs)`."
+  ],
+  "solution_code": "from functools import wraps\n\n\ndef count_calls(func):\n    \"\"\"Decorator that preserves metadata via @wraps and tracks call count on wrapper.calls.\"\"\"\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n\n    wrapper.calls = 0\n    return wrapper\n\n\ndef validate_non_empty(func):\n    \"\"\"Decorator raising ValueError if the first positional argument is empty.\"\"\"\n    @wraps(func)\n    def wrapper(values, *args, **kwargs):\n        if len(values) == 0:\n            raise ValueError(\"Input sequence cannot be empty\")\n        return func(values, *args, **kwargs)\n\n    return wrapper\n\n\nif __name__ == \"__main__\":\n    @count_calls\n    @validate_non_empty\n    def mean_val(xs: list[float]) -> float:\n        \"\"\"Compute arithmetic mean.\"\"\"\n        return sum(xs) / len(xs)\n\n    print(\"Mean:\", mean_val([2.0, 4.0, 6.0]), \"Calls:\", mean_val.calls, \"Name:\", mean_val.__name__)\n"
+}

@@ -1,0 +1,47 @@
+{
+  "id": "py0-05-iterators-generators",
+  "track": "python-zero",
+  "module": "iteration-pipelines",
+  "order": 7,
+  "estimated_minutes": 16,
+  "title": "Iterators, Generators (yield) & Streaming Batches",
+  "from_other_langs": [
+    {
+      "concept": "Lazy Sequence",
+      "other_lang": "Java Stream / C# IEnumerable (`yield return`) / JS `function*`",
+      "python": "Generator function with `yield`",
+      "note": "Suspends stack frame between items; O(1) memory."
+    },
+    {
+      "concept": "Lazy Expression",
+      "other_lang": "Stream.map().filter()",
+      "python": "`(f(x) for x in xs)` (parentheses, not brackets)",
+      "note": "Pass directly to `sum(...)`, `any(...)`, `all(...)`."
+    },
+    {
+      "concept": "Iterator Exhaustion",
+      "other_lang": "Single-pass stream / iterator",
+      "python": "Once consumed, a generator yields nothing on a second pass",
+      "note": "Classic bug: calling `len()` or looping twice on a generator."
+    }
+  ],
+  "mechanism_md": "## Lazy Evaluation & The Iterator Protocol\n\nWhen training ML models on millions of rows or streaming telemetry logs, materializing full lists in RAM crashes processes. Python solves this cleanly via the **iterator protocol**:\n\n- An **iterable** implements `__iter__()` returning an iterator.\n- An **iterator** implements `__next__()`, returning one item at a time and raising `StopIteration` when exhausted.\n\n### Generator Functions (`yield`)\nAny function containing `yield` compiles into a **generator factory**. Calling it does **not** run the body—it returns a lightweight generator object whose stack frame suspends at each `yield` and resumes on the next `next(gen)` call:\n\n```python\ndef mini_batches(items, batch_size):\n    for i in range(0, len(items), batch_size):\n        yield items[i : i + batch_size]\n```\n\n### Generator Expressions vs. List Comprehensions\n- `[x * x for x in range(1_000_000)]` allocates ~8 MB immediately.\n- `sum(x * x for x in range(1_000_000))` streams one float at a time in **$O(1)$ memory**.\n\n---\n\n### Your Task\n1. Implement a generator function `batch_stream(items: list, batch_size: int)` that `yield`s consecutive slices of length `batch_size` (last batch may be smaller). Raise `ValueError` if `batch_size <= 0`.\n2. Implement a generator function `running_mean(values)` that takes any iterable of numbers and `yield`s the cumulative mean after each element in $O(1)$ extra memory (without storing all past values in a list!).",
+  "predict_quiz": {
+    "prompt": "What does `second` equal after running:\n\ng = (x * 2 for x in [1, 2, 3])\nfirst = sum(g)\nsecond = sum(g)",
+    "options": [
+      "12",
+      "0",
+      "StopIteration error",
+      "None"
+    ],
+    "answer_index": 1,
+    "explanation": "Generators are single-pass iterators. `first = sum(g)` consumes all elements (yielding 12) and exhausts `g`. The second `sum(g)` iterates over an already-exhausted generator and returns `0`."
+  },
+  "starter_code": "from typing import Iterable, Iterator, TypeVar\n\nT = TypeVar(\"T\")\n\n\ndef batch_stream(items: list[T], batch_size: int) -> Iterator[list[T]]:\n    \"\"\"Lazily yield consecutive batches of size `batch_size` from `items`.\"\"\"\n    # TODO: Validate batch_size > 0, then yield slices in steps of batch_size\n    pass\n\n\ndef running_mean(values: Iterable[float]) -> Iterator[float]:\n    \"\"\"Lazily yield the running average after each element in O(1) memory.\"\"\"\n    # TODO: Track running total and count, yielding total / count each step\n    pass\n\n\nif __name__ == \"__main__\":\n    for b in batch_stream(list(range(10)), 3):\n        print(\"Batch:\", b)\n    print(\"Running means:\", list(running_mean([10.0, 20.0, 30.0, 40.0])))\n",
+  "test_code": "from collections.abc import Iterator\n\nbatch_it = batch_stream([1, 2, 3, 4, 5], 2)\nassert isinstance(batch_it, Iterator)\nassert list(batch_it) == [[1, 2], [3, 4], [5]]\nassert list(batch_stream([], 3)) == []\n\nraised = False\ntry:\n    it = batch_stream([1, 2], 0)\n    next(it)\nexcept ValueError:\n    raised = True\nassert raised is True\n\n# Must accept a single-pass generator input (not just a list) and return a lazy Iterator\nsrc = (x for x in [2.0, 4.0, 6.0, 8.0])\nmean_it = running_mean(src)\nassert isinstance(mean_it, Iterator)\nassert list(mean_it) == [2.0, 3.0, 4.0, 5.0]\n",
+  "hints": [
+    "In `batch_stream`, check `if batch_size <= 0: raise ValueError('batch_size must be positive')`, then `for start in range(0, len(items), batch_size): yield items[start : start + batch_size]`.",
+    "In `running_mean`, use `total = 0.0` and `for count, val in enumerate(values, start=1): total += val; yield total / count`."
+  ],
+  "solution_code": "from typing import Iterable, Iterator, TypeVar\n\nT = TypeVar(\"T\")\n\n\ndef batch_stream(items: list[T], batch_size: int) -> Iterator[list[T]]:\n    \"\"\"Lazily yield consecutive batches of size `batch_size` from `items`.\"\"\"\n    if batch_size <= 0:\n        raise ValueError(\"batch_size must be positive\")\n    for start in range(0, len(items), batch_size):\n        yield items[start : start + batch_size]\n\n\ndef running_mean(values: Iterable[float]) -> Iterator[float]:\n    \"\"\"Lazily yield the running average after each element in O(1) memory.\"\"\"\n    total = 0.0\n    for count, val in enumerate(values, start=1):\n        total += val\n        yield total / count\n\n\nif __name__ == \"__main__\":\n    for b in batch_stream(list(range(10)), 3):\n        print(\"Batch:\", b)\n    print(\"Running means:\", list(running_mean([10.0, 20.0, 30.0, 40.0])))\n"
+}

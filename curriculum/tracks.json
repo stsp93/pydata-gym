@@ -1,0 +1,149 @@
+{
+  "tracks": [
+    {
+      "id": "python-zero",
+      "title": "Python Fast-Track",
+      "short_title": "Python for Developers",
+      "description": "Fast, mechanism-first Python for developers coming from C, C++, Java, C#, JS/TS, PHP, or Go (assumes variables, conditionals, loops, and functions—no beginner fluff). Master CPython's reference model, strings, numeric precision, collections, generators, decorators, dataclasses, and data-prep idioms.",
+      "status": "active",
+      "order": 1,
+      "accent": "emerald",
+      "modules": [
+        {
+          "id": "syntax-object-model",
+          "title": "Object Model, Strings, Precision & Collections",
+          "description": "Name binding vs memory boxes, immutable strings, IEEE-754/Decimal precision, boolean-as-int idioms, and container mutability traps.",
+          "order": 1
+        },
+        {
+          "id": "iteration-pipelines",
+          "title": "Functions, Comprehensions & Lazy Streaming",
+          "description": "Function signatures, closures, default-arg traps, idiomatic comprehensions, zip/enumerate, and O(1)-RAM generators.",
+          "order": 2
+        },
+        {
+          "id": "oop-io-capstone",
+          "title": "Decorators, Pythonic OOP, I/O & Capstone",
+          "description": "@decorator wrappers, dataclasses, dunder protocols, EAFP exceptions, context managers, and pure-Python CSV ETL capstone.",
+          "order": 3
+        }
+      ]
+    },
+    {
+      "id": "numpy-mastery",
+      "title": "NumPy Mastery",
+      "short_title": "NumPy Mastery",
+      "description": "Master contiguous buffers, strides, zero-copy views, boolean masks, broadcasting, vectorization benchmarks, and linear algebra (SVD, eigenvalues, covariance) linked to NumPy 100.",
+      "status": "active",
+      "order": 2,
+      "accent": "sky",
+      "modules": [
+        {
+          "id": "arrays-indexing",
+          "title": "Memory Layout, Strides & Indexing",
+          "description": "Contiguous C-order arrays, dtype tradeoffs, slice views, masks, and fancy indexing.",
+          "order": 1
+        },
+        {
+          "id": "broadcasting-vectorization",
+          "title": "Broadcasting, Shapes & Vectorization",
+          "description": "Stride-0 broadcasting, axis stacking/reshaping, and live loop-vs-SIMD timing benchmarks.",
+          "order": 2
+        },
+        {
+          "id": "numpy-linalg",
+          "title": "Statistics, Linear Algebra & Decompositions",
+          "description": "NaN-safe stats & ddof=1, IQR outliers, matrix multiplication, sample covariance, eigenvalues, and SVD/PCA.",
+          "order": 3
+        },
+        {
+          "id": "stats-tensors-ml",
+          "title": "3D Tensors, Pure-NumPy ML & Signals",
+          "description": "3D/4D tensor axes & einsum, linear regression/GD from scratch, and convolution/FFT.",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "pandas-mastery",
+      "title": "Pandas Mastery",
+      "short_title": "Pandas Mastery",
+      "description": "Columnar Series/DataFrames, label alignment, .loc/.iloc filtering, missing-data imputation, GroupBy & Matplotlib diagnostics, time-series rolling windows, and memory/chunk optimization on real datasets.",
+      "status": "active",
+      "order": 3,
+      "accent": "violet",
+      "modules": [
+        {
+          "id": "dataframes-cleaning",
+          "title": "DataFrames, Filtering & Missing Data",
+          "description": "Columnar anatomy, .loc/.iloc, compound masks, and principled NaN imputation on penguins_data.csv.",
+          "order": 1
+        },
+        {
+          "id": "groupby-timeseries",
+          "title": "GroupBy Aggregations & Time Series",
+          "description": "Split-apply-combine aggregations, group transforms, datetime resampling, and rolling windows.",
+          "order": 2
+        },
+        {
+          "id": "large-datasets",
+          "title": "Memory Optimization & Chunking",
+          "description": "Numeric downcasting, categorical dtypes, memory profiling, and chunked CSV processing.",
+          "order": 3
+        },
+        {
+          "id": "joins-reshaping-eda",
+          "title": "Relational Joins, Reshaping & EDA",
+          "description": "Inner/left/outer merges, pivot_table vs melt wide/long reshaping, vectorized .str cleaning, and binning.",
+          "order": 4
+        }
+      ]
+    },
+    {
+      "id": "matplotlib-viz",
+      "title": "Matplotlib & Data Visualization",
+      "short_title": "Matplotlib & Viz",
+      "description": "Master Matplotlib's Figure/Axes/Artist architecture, multi-axes GridSpec layouts, coordinate transforms, 3D loss surfaces, and publication-grade visual storytelling.",
+      "status": "active",
+      "order": 4,
+      "accent": "cyan",
+      "modules": [
+        {
+          "id": "oo-core-charts",
+          "title": "OO API, Artists & Core Chart Types",
+          "description": "Figure/Axes hierarchy, zorder layering, grouped/stacked bars, histograms, scatter colormaps, and heatmaps.",
+          "order": 1
+        },
+        {
+          "id": "layouts-transforms",
+          "title": "Multi-Axes Layouts, Spines & Transforms",
+          "description": "GridSpec, subplot_mosaic, twinx dual axes, tick formatters, dates, and transData vs transAxes.",
+          "order": 2
+        },
+        {
+          "id": "storytelling-3d-styles",
+          "title": "Storytelling, 3D Surfaces & Scoped Styles",
+          "description": "Direct labeling, arrow callouts, 3D loss surfaces & contour plots, rc_context themes, and EDA dashboards.",
+          "order": 3
+        }
+      ]
+    },
+    {
+      "id": "core-ml",
+      "title": "Core Machine Learning (Scikit-learn)",
+      "short_title": "Core ML (sklearn)",
+      "description": "Bridge NumPy & Pandas into production Scikit-learn models: estimator API, leak-free splits, binary classification metrics & ROC curves, and ColumnTransformer Pipelines.",
+      "status": "active",
+      "order": 5,
+      "accent": "rose",
+      "modules": [
+        {
+          "id": "sklearn-foundations",
+          "title": "Estimator API, Splits & Evaluation",
+          "description": "Fit/transform/predict contract, stratified splits, confusion matrices, ROC-AUC, and leak-free pipelines.",
+          "order": 1
+        }
+      ]
+    }
+  ]
+}

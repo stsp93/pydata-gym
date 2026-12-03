@@ -1,0 +1,54 @@
+{
+  "id": "py0-04-comprehensions-pipelines",
+  "track": "python-zero",
+  "module": "iteration-pipelines",
+  "order": 6,
+  "estimated_minutes": 16,
+  "title": "Comprehensions, zip, enumerate & Data Pipelines",
+  "from_other_langs": [
+    {
+      "concept": "Index Loop",
+      "other_lang": "for (int i = 0; i < n; i++) arr[i]",
+      "python": "for i, val in enumerate(arr):",
+      "note": "Never write `for i in range(len(arr))` when iterating values."
+    },
+    {
+      "concept": "Parallel Iteration",
+      "other_lang": "for (i=0; i<n; i++) f(X[i], y[i])",
+      "python": "for x, y in zip(X, y, strict=True):",
+      "note": "`strict=True` catches length mismatches immediately."
+    },
+    {
+      "concept": "Map + Filter",
+      "other_lang": "arr.filter(...).map(...)",
+      "python": "[f(x) for x in arr if cond(x)]",
+      "note": "Runs in a single CPython bytecode loop (`LIST_APPEND`)."
+    },
+    {
+      "concept": "Frequency Map",
+      "other_lang": "map[k] = (map[k] || 0) + 1",
+      "python": "collections.Counter(items)",
+      "note": "C-accelerated counting with `.most_common(k)`."
+    }
+  ],
+  "mechanism_md": "## Idiomatic Iteration & Comprehensions for Data Prep\n\nProgrammers new to Python often write C-style index loops (`for i in range(len(rows)):`). In Python, iteration works directly over **iterables** with built-in combinators:\n\n- **`enumerate(xs)`**: yields `(index, value)` pairs.\n- **`zip(xs, ys)`**: locks two or more iterables together; **`zip(*rows)`** transposes a list of row tuples into columnar streams in one expression!\n- **List / Dict / Set Comprehensions**: `[transform(x) for x in xs if keep(x)]` and `{k: v for k, v in pairs}` express filter + transform pipelines cleanly and faster than manual `.append()` loops because CPython emits dedicated `LIST_APPEND` / `MAP_ADD` opcodes.\n- **`collections.Counter`**: counts class labels in $O(N)$ using C internals.\n\n---\n\n### Your Task\n1. Implement `build_label_vocab(labels)` using a dict comprehension over `enumerate(sorted(set(labels)))` mapping each unique label to `0..K-1`.\n2. Implement `prepare_batch(records, vocab)` where each record is `(sample_id, features, label)`: skip records where `features` is `None` or empty, cast feature elements to `float` (fresh list, no aliasing), encode labels via `vocab`, and return `(X, y)` using `zip(*valid)`.\n3. Implement `class_distribution(labels)` returning a plain `dict[str, int]` of counts via `Counter`.",
+  "predict_quiz": {
+    "prompt": "Given `pairs = [(1, 'a'), (2, 'b'), (3, 'c')]`, what does `list(zip(*pairs))` produce?",
+    "options": [
+      "[(1, 'a'), (2, 'b'), (3, 'c')]",
+      "[(1, 2, 3), ('a', 'b', 'c')]",
+      "[1, 'a', 2, 'b', 3, 'c']",
+      "TypeError: zip argument must support iteration"
+    ],
+    "answer_index": 1,
+    "explanation": "`*pairs` unpacks the 3 tuples as separate positional arguments to `zip`, pairing all first elements `(1, 2, 3)` and all second elements `('a', 'b', 'c')`—effectively transposing rows into columns."
+  },
+  "starter_code": "from collections import Counter\nfrom typing import Iterable\n\n\ndef build_label_vocab(labels: Iterable[str]) -> dict[str, int]:\n    \"\"\"Map each unique label (sorted alphabetically) to 0..K-1.\"\"\"\n    # TODO: Dict comprehension over enumerate(sorted(set(labels)))\n    pass\n\n\ndef prepare_batch(\n    records: list[tuple[str, list[float] | None, str]],\n    vocab: dict[str, int],\n) -> tuple[list[list[float]], list[int]]:\n    \"\"\"Filter empty/None features, cast to float lists, encode labels, return (X, y).\"\"\"\n    # TODO: Filter + transform with comprehension and unpack with zip(*valid)\n    pass\n\n\ndef class_distribution(labels: Iterable[str]) -> dict[str, int]:\n    \"\"\"Return frequency counts of each class label as a plain dict.\"\"\"\n    # TODO: Use collections.Counter\n    pass\n\n\nif __name__ == \"__main__\":\n    sample = [\n        (\"s1\", [0.5, 1.2], \"wall\"),\n        (\"s2\", None, \"free\"),\n        (\"s3\", [2.0, 0.1], \"free\"),\n        (\"s4\", [1.1, 0.9], \"door\"),\n    ]\n    vocab = build_label_vocab([lbl for _, _, lbl in sample])\n    print(\"Vocab:\", vocab)\n    print(\"Batch:\", prepare_batch(sample, vocab))\n    print(\"Counts:\", class_distribution([lbl for _, _, lbl in sample]))\n",
+  "test_code": "records = [\n    (\"s1\", [1, 2.5], \"wall\"),\n    (\"s2\", None, \"free\"),\n    (\"s3\", [], \"door\"),\n    (\"s4\", [3.0, 4], \"free\"),\n    (\"s5\", [0.5, 1.5], \"door\"),\n]\nvocab = build_label_vocab([\"wall\", \"free\", \"door\", \"wall\"])\nassert vocab == {\"door\": 0, \"free\": 1, \"wall\": 2}\n\nX, y = prepare_batch(records, vocab)\nassert X == [[1.0, 2.5], [3.0, 4.0], [0.5, 1.5]]\nassert y == [2, 1, 0]\nassert all(isinstance(v, float) for row in X for v in row)\n\nX[0][0] = 999.0\nassert records[0][1][0] == 1\n\nassert prepare_batch([(\"s0\", None, \"wall\")], vocab) == ([], [])\nassert class_distribution([\"wall\", \"free\", \"wall\"]) == {\"wall\": 2, \"free\": 1}\n",
+  "hints": [
+    "In `build_label_vocab`: `return {label: idx for idx, label in enumerate(sorted(set(labels)))}`.",
+    "In `prepare_batch`: build `valid = [([float(v) for v in feats], vocab[lbl]) for _, feats, lbl in records if feats]`. Guard `if not valid: return [], []`, then `X, y = zip(*valid); return list(X), list(y)`.",
+    "In `class_distribution`: `return dict(Counter(labels))`."
+  ],
+  "solution_code": "from collections import Counter\nfrom typing import Iterable\n\n\ndef build_label_vocab(labels: Iterable[str]) -> dict[str, int]:\n    \"\"\"Map each unique label (sorted alphabetically) to 0..K-1.\"\"\"\n    return {label: idx for idx, label in enumerate(sorted(set(labels)))}\n\n\ndef prepare_batch(\n    records: list[tuple[str, list[float] | None, str]],\n    vocab: dict[str, int],\n) -> tuple[list[list[float]], list[int]]:\n    \"\"\"Filter empty/None features, cast to float lists, encode labels, return (X, y).\"\"\"\n    valid = [\n        ([float(v) for v in features], vocab[label])\n        for _sample_id, features, label in records\n        if features\n    ]\n    if not valid:\n        return [], []\n    X, y = zip(*valid)\n    return list(X), list(y)\n\n\ndef class_distribution(labels: Iterable[str]) -> dict[str, int]:\n    \"\"\"Return frequency counts of each class label as a plain dict.\"\"\"\n    return dict(Counter(labels))\n\n\nif __name__ == \"__main__\":\n    sample = [\n        (\"s1\", [0.5, 1.2], \"wall\"),\n        (\"s2\", None, \"free\"),\n        (\"s3\", [2.0, 0.1], \"free\"),\n        (\"s4\", [1.1, 0.9], \"door\"),\n    ]\n    vocab = build_label_vocab([lbl for _, _, lbl in sample])\n    print(\"Vocab:\", vocab)\n    print(\"Batch:\", prepare_batch(sample, vocab))\n    print(\"Counts:\", class_distribution([lbl for _, _, lbl in sample]))\n"
+}

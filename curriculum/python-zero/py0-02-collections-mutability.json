@@ -1,0 +1,54 @@
+{
+  "id": "py0-02-collections-mutability",
+  "track": "python-zero",
+  "module": "syntax-object-model",
+  "order": 4,
+  "estimated_minutes": 16,
+  "title": "Lists, Tuples, Dicts, Sets & Mutability Traps",
+  "from_other_langs": [
+    {
+      "concept": "Dynamic Array",
+      "other_lang": "std::vector / ArrayList / JS Array",
+      "python": "list  -> [1, 2, 3] (mutable)",
+      "note": "Stores PyObject* pointers; O(1) amortized append/pop at end."
+    },
+    {
+      "concept": "Immutable Record",
+      "other_lang": "const struct / readonly tuple",
+      "python": "tuple -> (x, y) (immutable, hashable)",
+      "note": "Single-element tuple needs trailing comma: `(42,)`."
+    },
+    {
+      "concept": "Hash Map",
+      "other_lang": "HashMap / std::unordered_map / Map",
+      "python": "dict  -> {'a': 1} (preserves insertion order)",
+      "note": "O(1) lookup; use `.get(k, default)` to avoid KeyError."
+    },
+    {
+      "concept": "Slicing",
+      "other_lang": "arr.slice(start, end)",
+      "python": "arr[start:stop:step], arr[-1], arr[::-1]",
+      "note": "Python list slices ALWAYS return a shallow copy (unlike NumPy views!)."
+    }
+  ],
+  "mechanism_md": "## Core Containers, Slicing & Shallow-Copy Traps\n\nPython's four built-in containers cover 90% of everyday data engineering before you reach NumPy:\n\n1. **`list`**: mutable ordered sequence. Supports negative indices (`xs[-1]` is the last item) and stride slicing (`xs[start:stop:step]`).\n2. **`tuple`**: immutable ordered sequence. Because it is immutable, a tuple of immutables is **hashable**—so `(row, col)` coordinates can serve as `dict` keys or `set` members!\n3. **`dict`**: compact insertion-ordered hash table with $O(1)$ average lookup. Safe access uses `d.get(key, default)`.\n4. **`set`**: hash table of unique keys supporting mathematical operators: union `a | b`, intersection `a & b`, difference `a - b`.\n\n### Starred Unpacking & The Aliasing Trap\n- **Starred unpacking** cleanly splits headers from payloads: `first, *middle, last = items`.\n- **Aliasing trap**: `[[]] * 3` copies the **same** list reference 3 times, and `matrix.copy()` only copies the *outer* list (shallow copy)—inner row lists are still shared! Copy nested lists by cloning each inner row or using `copy.deepcopy`.\n\n---\n\n### Your Task\n1. Implement `split_endpoints(seq)` to separate the first element, the reversed middle elements as a list, and the last element, returning `(first, middle_reversed, last)`.\n2. Implement `shared_and_unique_tags(left_tags, right_tags)` returning `{\"shared\": ..., \"only_left\": ...}` where both values are alphabetically sorted lists of unique tags.\n3. Implement `clone_and_pad_grid(grid, pad_val)` returning a brand-new 2D list with `pad_val` appended to each row, without mutating `grid` or aliasing any inner row.",
+  "predict_quiz": {
+    "prompt": "What does `buckets` equal after running:\n\nbuckets = [[]] * 3\nbuckets[0].append(42)",
+    "options": [
+      "[[42], [], []]",
+      "[[42], [42], [42]]",
+      "[42, [], []]",
+      "TypeError: unhashable type: 'list'"
+    ],
+    "answer_index": 1,
+    "explanation": "`*` repeats the pointer to the single inner list object 3 times. Appending through index 0 mutates the shared list visible at indices 0, 1, and 2. Use `[[] for _ in range(3)]` instead."
+  },
+  "starter_code": "def split_endpoints(seq: list[int]) -> tuple[int, list[int], int]:\n    \"\"\"Return (first, reversed_middle_list, last) for a sequence of length >= 2.\"\"\"\n    # TODO: Unpack the first, middle, and last elements, then reverse the middle\n    pass\n\n\ndef shared_and_unique_tags(left_tags: list[str], right_tags: list[str]) -> dict[str, list[str]]:\n    \"\"\"Return sorted lists of 'shared' tags and 'only_left' tags.\"\"\"\n    # TODO: Deduplicate both inputs and compute shared vs. left-only tags\n    pass\n\n\ndef clone_and_pad_grid(grid: list[list[int]], pad_val: int) -> list[list[int]]:\n    \"\"\"Return a new 2D list with `pad_val` appended to each row without mutating `grid`.\"\"\"\n    # TODO: Avoid shallow-copy aliasing of inner rows\n    pass\n\n\nif __name__ == \"__main__\":\n    print(split_endpoints([10, 20, 30, 40, 50]))\n    print(shared_and_unique_tags([\"ml\", \"python\", \"cuda\"], [\"python\", \"pytorch\"]))\n    g = [[1, 2], [3, 4]]\n    print(\"Padded:\", clone_and_pad_grid(g, 0), \"Original:\", g)\n",
+  "test_code": "assert split_endpoints([10, 20, 30, 40, 50]) == (10, [40, 30, 20], 50)\nassert split_endpoints([7, 9]) == (7, [], 9)\n\ntags = shared_and_unique_tags([\"ml\", \"python\", \"cuda\", \"ml\"], [\"python\", \"pytorch\"])\nassert tags == {\"shared\": [\"python\"], \"only_left\": [\"cuda\", \"ml\"]}\n\norig = [[1, 2], [3, 4]]\npadded = clone_and_pad_grid(orig, 9)\nassert padded == [[1, 2, 9], [3, 4, 9]]\nassert orig == [[1, 2], [3, 4]]\npadded[0][0] = -1\nassert orig[0][0] == 1\n",
+  "hints": [
+    "Think about why mutating a shallow copy (`grid.copy()`) fails the aliasing test: each inner row is still the exact same list object. You need a fresh inner list for every row.",
+    "Use starred unpacking + negative step slicing for `split_endpoints`, `set` operators (`&` and `-`) with `sorted(...)` for `shared_and_unique_tags`, and per-row copying (`.copy()` or unpacking) for `clone_and_pad_grid`.",
+    "Patterns: `first, *middle, last = seq` then `middle[::-1]`; `left, right = set(left_tags), set(right_tags)` with `sorted(left & right)` and `sorted(left - right)`; and build a new list of `[*row, pad_val]` rows."
+  ],
+  "solution_code": "def split_endpoints(seq: list[int]) -> tuple[int, list[int], int]:\n    \"\"\"Return (first, reversed_middle_list, last) for a sequence of length >= 2.\"\"\"\n    first, *middle, last = seq\n    return first, middle[::-1], last\n\n\ndef shared_and_unique_tags(left_tags: list[str], right_tags: list[str]) -> dict[str, list[str]]:\n    \"\"\"Return sorted lists of 'shared' tags and 'only_left' tags using set operators.\"\"\"\n    left, right = set(left_tags), set(right_tags)\n    return {\n        \"shared\": sorted(left & right),\n        \"only_left\": sorted(left - right),\n    }\n\n\ndef clone_and_pad_grid(grid: list[list[int]], pad_val: int) -> list[list[int]]:\n    \"\"\"Return a new 2D list with `pad_val` appended to each row without mutating `grid`.\"\"\"\n    return [[*row, pad_val] for row in grid]\n\n\nif __name__ == \"__main__\":\n    print(split_endpoints([10, 20, 30, 40, 50]))\n    print(shared_and_unique_tags([\"ml\", \"python\", \"cuda\"], [\"python\", \"pytorch\"]))\n    g = [[1, 2], [3, 4]]\n    print(\"Padded:\", clone_and_pad_grid(g, 0), \"Original:\", g)\n"
+}

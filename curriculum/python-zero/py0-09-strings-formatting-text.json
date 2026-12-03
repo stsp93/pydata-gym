@@ -1,0 +1,53 @@
+{
+  "id": "py0-09-strings-formatting-text",
+  "track": "python-zero",
+  "module": "syntax-object-model",
+  "order": 2,
+  "estimated_minutes": 15,
+  "title": "Strings, Immutability, Slicing & Text Normalization",
+  "from_other_langs": [
+    {
+      "concept": "String Building",
+      "other_lang": "Java `StringBuilder` / C++ `std::ostringstream`",
+      "python": "`sep.join(parts)`",
+      "note": "Strings are immutable; `+=` in a loop is O(N^2), `''.join(list)` is O(N)."
+    },
+    {
+      "concept": "Formatting",
+      "other_lang": "`sprintf` / JS template literal `` `${x}` ``",
+      "python": "`f\"{val:.3f}\"` (f-strings with format specs)",
+      "note": "Supports precision (`:.2f`), thousands (`:,`), and alignment (`:>10`)."
+    },
+    {
+      "concept": "Characters vs Strings",
+      "other_lang": "C/Java `char` primitive type",
+      "python": "No `char` type—indexing `s[0]` returns a length-1 `str`",
+      "note": "All Python `str` values are immutable Unicode text; raw bytes use `bytes` (`b'abc'`)."
+    }
+  ],
+  "related_drills": [
+    "py-001",
+    "py-002",
+    "py-003"
+  ],
+  "mechanism_md": "## How Python Strings Work Under the Hood\n\nPython `str` objects are **immutable Unicode sequences**. Every string method (`.strip()`, `.lower()`, `.replace()`, `.split()`) returns a **new** `str` without mutating the original.\n\n### Performance & Cleaning Rules for Data/NLP\n1. **Join instead of loop concatenation**: Collecting tokens in a list and calling `\" \".join(tokens)` allocates the final buffer once in $O(N)$, rather than copying growing buffers in $O(N^2)$.\n2. **`split()` vs `split(\" \")`**: Calling `.split()` with **no argument** collapses *all* consecutive whitespace (tabs, newlines, multiple spaces) and trims leading/trailing whitespace automatically.\n3. **f-string format specifiers**: `f\"{score:.2%}\"` formats `0.9412` as `\"94.12%\"`; `f\"{n:,}\"` formats `12500` as `\"12,500\"`.\n\n---\n\n### Your Task\n1. Implement `normalize_text(raw: str) -> str` that trims whitespace, lowercases, replaces punctuation characters `.,!?;:` with spaces, collapses repeated whitespace, and rejoins tokens with a single space.\n2. Implement `parse_key_value_header(line: str) -> dict[str, str]` that parses semicolon-delimited headers like `\"model=resnet; lr=0.001; epochs=20\"` into `{\"model\": \"resnet\", \"lr\": \"0.001\", \"epochs\": \"20\"}`—stripping whitespace around keys and values and skipping empty or malformed segments.\n3. Implement `format_metric_row(name: str, accuracy: float, samples: int) -> str` that formats a summary row with 1-decimal percentage accuracy and comma-grouped sample count (e.g., `\"Test Acc\"`, `0.9534`, `12500` -> `\"Test Acc: 95.3% (n=12,500)\"`).",
+  "predict_quiz": {
+    "prompt": "What does `'  hello\\t\\n  world  '.split()` return vs `'  hello   world  '.split(' ')`?",
+    "options": [
+      "Both return `['hello', 'world']`",
+      "`.split()` returns `['hello', 'world']`; `.split(' ')` keeps empty strings `['', '', 'hello', '', '', 'world', '', '']`",
+      "`.split()` raises `TypeError` (separator is required)",
+      "`.split(' ')` removes tabs and newlines too"
+    ],
+    "answer_index": 1,
+    "explanation": "Calling `.split()` with no separator splits on runs of ANY whitespace and strips edges automatically. Passing an explicit `' '` splits strictly on every single space character, emitting empty strings."
+  },
+  "starter_code": "def normalize_text(raw: str) -> str:\n    \"\"\"Lowercase, strip punctuation (.,!?;:), collapse whitespace, and join with single spaces.\"\"\"\n    pass\n\n\ndef parse_key_value_header(line: str) -> dict[str, str]:\n    \"\"\"Parse 'k1=v1; k2=v2' header lines into a stripped dict[str, str].\"\"\"\n    pass\n\n\ndef format_metric_row(name: str, accuracy: float, samples: int) -> str:\n    \"\"\"Format a metric summary with 1-decimal percentage and comma-separated sample count.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    print(normalize_text(\"  Hello,   Python for ML!!  Learn; fast. \"))\n    print(parse_key_value_header(\"model=logreg; lr=1e-3; ; batch=32 \"))\n    print(format_metric_row(\"Validation\", 0.9426, 12500))\n",
+  "test_code": "assert normalize_text(\"  Hello,   WORLD!!\\tLearn;   Python. \") == \"hello world learn python\"\nassert normalize_text(\"   \") == \"\"\n\nparsed = parse_key_value_header(\" model = rf ; lr = 0.01 ; ; split=stratified \")\nassert parsed == {\"model\": \"rf\", \"lr\": \"0.01\", \"split\": \"stratified\"}\nassert parse_key_value_header(\"\") == {}\n\nassert format_metric_row(\"Test Acc\", 0.9534, 12500) == \"Test Acc: 95.3% (n=12,500)\"\nassert format_metric_row(\"Train\", 1.0, 500) == \"Train: 100.0% (n=500)\"\n",
+  "hints": [
+    "Replacing punctuation with spaces (instead of deleting it) prevents adjacent words like `'hello,world'` from fusing together; then splitting on arbitrary whitespace collapses all extra gaps automatically.",
+    "Use `.lower()`, `.replace(...)` or `str.maketrans`/`str.translate`, `.split()` + `' '.join(...)` for text cleaning; `.split(';')` and `.split('=', 1)` for header parsing; and f-string `%` and `,` format specifiers for the metric row.",
+    "Patterns: `' '.join(cleaned.split())`; split each segment with `k, v = part.split('=', 1)` after checking `'=' in part`; and return `f\"{name}: {accuracy:.1%} (n={samples:,})\"`."
+  ],
+  "solution_code": "def normalize_text(raw: str) -> str:\n    \"\"\"Lowercase, strip punctuation (.,!?;:), collapse whitespace, and join with single spaces.\"\"\"\n    table = str.maketrans({ch: \" \" for ch in \".,!?;:\"}) \n    cleaned = raw.lower().translate(table)\n    return \" \".join(cleaned.split())\n\n\ndef parse_key_value_header(line: str) -> dict[str, str]:\n    \"\"\"Parse 'k1=v1; k2=v2' header lines into a stripped dict[str, str].\"\"\"\n    out: dict[str, str] = {}\n    for segment in line.split(\";\"):\n        if \"=\" not in segment:\n            continue\n        k, v = segment.split(\"=\", 1)\n        key = k.strip()\n        if key:\n            out[key] = v.strip()\n    return out\n\n\ndef format_metric_row(name: str, accuracy: float, samples: int) -> str:\n    \"\"\"Format as '<name>: <accuracy:.1%> (n=<samples:,>)'.\"\"\"\n    return f\"{name}: {accuracy:.1%} (n={samples:,})\"\n\n\nif __name__ == \"__main__\":\n    print(normalize_text(\"  Hello,   Python for ML!!  Learn; fast. \"))\n    print(parse_key_value_header(\"model=logreg; lr=1e-3; ; batch=32 \"))\n    print(format_metric_row(\"Validation\", 0.9426, 12500))\n"
+}

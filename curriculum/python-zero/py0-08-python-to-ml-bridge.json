@@ -1,0 +1,41 @@
+{
+  "id": "py0-08-python-to-ml-bridge",
+  "track": "python-zero",
+  "module": "oop-io-capstone",
+  "order": 11,
+  "estimated_minutes": 20,
+  "title": "Capstone: Pure-Python ETL Pipeline on Real Penguins CSV",
+  "from_other_langs": [
+    {
+      "concept": "Grouped Aggregation",
+      "other_lang": "Map<String, List<Double>> with manual init checks",
+      "python": "`collections.defaultdict(list)`",
+      "note": "Automatically initializes missing keys with a fresh `list()`."
+    },
+    {
+      "concept": "CSV Parsing",
+      "other_lang": "Manual string splitting / third-party parser",
+      "python": "`csv.DictReader(f)` (standard library)",
+      "note": "Streams rows as `{column_name: string_value}` dicts in O(1) RAM."
+    }
+  ],
+  "mechanism_md": "## Putting Pure Python Together Before Moving to NumPy & Pandas\n\nBefore reaching for NumPy and Pandas in Tracks 2 & 3, let's build a real ETL pipeline in **100% standard-library Python** on the local `penguins_data.csv` dataset (344 rows with real missing values).\n\nNotice what pure Python does well—and where the boilerplate starts to hurt (which is *why* NumPy and Pandas exist!):\n\n1. **`csv.DictReader`** streams rows lazily as `dict[str, str]` inside a `with` context manager.\n2. **Missing values** arrive as empty strings `\"\"`—requiring explicit `try/except ValueError` checks.\n3. **`collections.defaultdict(list)`** groups numeric measurements by species without `if key not in groups:` boilerplate.\n4. **Mean aggregation** works cleanly with a dict comprehension over `.items()`.\n\nIn Track 3 (Pandas), you'll accomplish this exact grouped summary in **one line** (`df.groupby('species')['body_mass_g'].mean()`)—and you'll understand every step happening underneath!\n\n---\n\n### Your Task\nUsing only the Python standard library (`csv`, `collections.defaultdict`, `pathlib`, `os`):\n1. Implement a generator `stream_clean_penguins(csv_path: Path)` that reads `csv_path` with `csv.DictReader` and yields `(species, body_mass_g_float)` tuples for rows where `species` is non-empty and `body_mass_g` parses cleanly as a `float`.\n2. Implement `mean_mass_by_species(csv_path: Path) -> dict[str, float]` that consumes `stream_clean_penguins`, groups masses with `defaultdict(list)`, and returns `{species: round(mean_mass, 2)}`.",
+  "predict_quiz": {
+    "prompt": "In `csv.DictReader`, what type are numeric values like `3750.0` and missing values like `,,` when read from a CSV row?",
+    "options": [
+      "`float` and `None`",
+      "`str` (`'3750.0'`) and empty `str` (`''`)",
+      "`int` and `float('nan')`",
+      "Raises `ValueError` on missing cells"
+    ],
+    "answer_index": 1,
+    "explanation": "Standard-library `csv.DictReader` does zero type inference—every cell is returned as a plain `str`, with missing cells arriving as `''`. Pandas `read_csv` automates type inference and `NaN` parsing."
+  },
+  "starter_code": "import csv\nimport os\nfrom collections import defaultdict\nfrom pathlib import Path\nfrom typing import Iterator\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef stream_clean_penguins(csv_path: Path) -> Iterator[tuple[str, float]]:\n    \"\"\"Lazily yield (species, body_mass_g) for valid rows in penguins_data.csv.\"\"\"\n    # TODO: Open csv_path with `with`, iterate csv.DictReader, parse float safely\n    pass\n\n\ndef mean_mass_by_species(csv_path: Path) -> dict[str, float]:\n    \"\"\"Return {species: round(mean_body_mass_g, 2)} using defaultdict(list).\"\"\"\n    # TODO: Group valid masses per species and compute rounded means\n    pass\n\n\nif __name__ == \"__main__\":\n    summary = mean_mass_by_species(PENGUINS_CSV)\n    print(\"Mean body mass (g) by species:\", summary)\n",
+  "test_code": "import os\nfrom collections.abc import Iterator\nfrom pathlib import Path\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\n\nstream = stream_clean_penguins(_PENGUINS_CSV)\nassert isinstance(stream, Iterator)\nrows = list(stream)\nassert len(rows) == 342  # 344 rows minus 2 rows with missing body_mass_g\nassert all(isinstance(sp, str) and isinstance(mass, float) for sp, mass in rows)\n\nmeans = mean_mass_by_species(_PENGUINS_CSV)\nassert set(means.keys()) == {\"Adelie\", \"Chinstrap\", \"Gentoo\"}\nassert abs(means[\"Adelie\"] - 3700.66) < 0.05\nassert abs(means[\"Chinstrap\"] - 3733.09) < 0.05\nassert abs(means[\"Gentoo\"] - 5076.02) < 0.05\n",
+  "hints": [
+    "In `stream_clean_penguins`: open with `with csv_path.open('r', encoding='utf-8', newline='') as f:`, loop `for row in csv.DictReader(f):`, extract `species = (row.get('species') or '').strip()`, and try `mass = float(row.get('body_mass_g', ''))` inside `try / except ValueError: continue`.",
+    "In `mean_mass_by_species`: `grouped: dict[str, list[float]] = defaultdict(list)`, append each mass, then return `{sp: round(sum(vals) / len(vals), 2) for sp, vals in grouped.items()}`."
+  ],
+  "solution_code": "import csv\nimport os\nfrom collections import defaultdict\nfrom pathlib import Path\nfrom typing import Iterator\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef stream_clean_penguins(csv_path: Path) -> Iterator[tuple[str, float]]:\n    \"\"\"Lazily yield (species, body_mass_g) for valid rows in penguins_data.csv.\"\"\"\n    with csv_path.open(\"r\", encoding=\"utf-8\", newline=\"\") as f:\n        for row in csv.DictReader(f):\n            species = (row.get(\"species\") or \"\").strip()\n            if not species:\n                continue\n            try:\n                mass = float(row.get(\"body_mass_g\", \"\"))\n            except ValueError:\n                continue\n            yield species, mass\n\n\ndef mean_mass_by_species(csv_path: Path) -> dict[str, float]:\n    \"\"\"Return {species: round(mean_body_mass_g, 2)} using defaultdict(list).\"\"\"\n    grouped: dict[str, list[float]] = defaultdict(list)\n    for species, mass in stream_clean_penguins(csv_path):\n        grouped[species].append(mass)\n    return {sp: round(sum(vals) / len(vals), 2) for sp, vals in grouped.items()}\n\n\nif __name__ == \"__main__\":\n    summary = mean_mass_by_species(PENGUINS_CSV)\n    print(\"Mean body mass (g) by species:\", summary)\n"
+}

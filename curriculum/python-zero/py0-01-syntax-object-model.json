@@ -1,0 +1,60 @@
+{
+  "id": "py0-01-syntax-object-model",
+  "track": "python-zero",
+  "module": "syntax-object-model",
+  "order": 1,
+  "estimated_minutes": 15,
+  "title": "Python Syntax & Object Reference Model (From C/Java/JS)",
+  "from_other_langs": [
+    {
+      "concept": "Variables & Types",
+      "other_lang": "int x = 5; (typed memory box)",
+      "python": "x = 5 (name bound to heap PyObject)",
+      "note": "Types live on objects, not variable names."
+    },
+    {
+      "concept": "Code Blocks",
+      "other_lang": "{ ... } braces & semicolons",
+      "python": "4-space indentation after `:`",
+      "note": "Whitespace defines block scope."
+    },
+    {
+      "concept": "Division",
+      "other_lang": "5 / 2 == 2 (C/Java int div)",
+      "python": "5 / 2 == 2.5,  5 // 2 == 2",
+      "note": "`/` is ALWAYS float division; `//` is floor division."
+    },
+    {
+      "concept": "Null & Identity",
+      "other_lang": "x === null / x == nullptr",
+      "python": "x is None  (and `==` for value equality)",
+      "note": "Always check `None` with `is` / `is not`, never `==`."
+    },
+    {
+      "concept": "Logic & Ranges",
+      "other_lang": "a && b, !c, x >= 0 && x < 10",
+      "python": "a and b, not c, 0 <= x < 10",
+      "note": "Chained comparisons evaluate `x` only once."
+    }
+  ],
+  "mechanism_md": "## Thinking in Python When You Already Know Another Language\n\nIf you come from C, C++, Java, C#, Go, PHP, or JavaScript, Python feels deceptively simple—until its **object reference model** and **truthiness rules** surprise you.\n\n### 1. Names Bind to Objects (No Value-Type Boxes)\nIn C/Java, `int a = 5; int b = a;` copies 4 bytes into a second box. In Python, **everything is a heap-allocated `PyObject`**—even integers and functions. Assignment (`b = a`) only binds a second name to the **same object pointer**.\n\n- **Immutable objects** (`int`, `float`, `str`, `tuple`, `bool`, `None`): rebinding (`b += 1`) points `b` at a brand-new object; `a` stays unchanged.\n- **Mutable objects** (`list`, `dict`, `set`): mutating through `b` (`b.append(9)`) mutates the shared object seen by `a`!\n\n### 2. Identity (`is`) vs. Value Equality (`==`)\n- `a == b` calls `a.__eq__(b)` (structural value comparison—like Java `.equals()`).\n- `a is b` compares **pointer addresses** (`id(a) == id(b)`). Use `is` / `is not` strictly for singletons like `None`.\n\n### 3. Numeric & Truthiness Pitfalls\n- `/` always returns `float`; `//` floors toward $-\\infty$ (`-7 // 2 == -4`, NOT `-3` like C truncation toward zero!); `**` is exponentiation.\n- **Truthiness bug**: `0`, `0.0`, `\"\"`, `[]`, `{}`, `set()`, and `None` are all falsy. Writing `if not reading:` to skip missing data silently drops valid `0.0` sensor readings—a classic data-pipeline bug!\n\n---\n\n### Your Task\n1. Implement `bucket_reading(value: float | None, step: int) -> str`:\n   - Raise `ValueError` if `step <= 0`.\n   - Return `\"missing\"` when `value` is `None`, or `\"negative\"` when `value < 0`.\n   - Otherwise assign `value` to its zero-indexed floor bucket of width `step` and return `\"bucket_<idx>\"` (e.g., `27.9` with `step=10` produces `\"bucket_2\"`).\n2. **Truthiness Bug Hunt — fix `sanitize_readings(readings: list[float | None]) -> list[float]`**:\n   - The starter implementation tries to filter out missing (`None`) values and convert the rest to `float`, but it contains a classic Python truthiness bug that silently drops valid `0` / `0.0` measurements.\n   - Fix it so it drops **only** `None`, preserves `0.0` and negative values as `float`, and returns a brand-new list without mutating the input.",
+  "predict_quiz": {
+    "prompt": "What are the values of `(-7 // 2)` and `(5 / 2)` in Python?",
+    "options": [
+      "-3 and 2",
+      "-4 and 2.5",
+      "-3 and 2.5",
+      "-4 and 2"
+    ],
+    "answer_index": 1,
+    "explanation": "Python's `/` is always true float division (`5 / 2 == 2.5`), while `//` performs mathematical floor division toward negative infinity (`floor(-3.5) == -4`), unlike C/Java integer truncation toward zero (`-3`)."
+  },
+  "starter_code": "def bucket_reading(value: float | None, step: int) -> str:\n    \"\"\"Classify a sensor reading into 'missing', 'negative', or 'bucket_<idx>'.\"\"\"\n    # TODO: Validate step > 0, guard None and negatives, then compute the bucket label\n    pass\n\n\ndef sanitize_readings(readings: list[float | None]) -> list[float]:\n    \"\"\"Return a new list of floats with only None entries removed (preserving 0.0!).\"\"\"\n    # BUG: This truthiness check silently drops valid 0 / 0.0 readings!\n    cleaned: list[float] = []\n    for val in readings:\n        if not val:\n            continue\n        cleaned.append(float(val))\n    return cleaned\n\n\nif __name__ == \"__main__\":\n    print(\"Bucket 27.9:\", bucket_reading(27.9, 10))\n    print(\"Bucket None:\", bucket_reading(None, 10))\n    raw = [0.0, None, -2.5, 0, 14.2, None]\n    print(\"Sanitized:  \", sanitize_readings(raw))\n",
+  "test_code": "assert bucket_reading(None, 10) == \"missing\"\nassert bucket_reading(-0.1, 10) == \"negative\"\nassert bucket_reading(0.0, 10) == \"bucket_0\"\nassert bucket_reading(27.9, 10) == \"bucket_2\"\nassert bucket_reading(30.0, 10) == \"bucket_3\"\n\ntry:\n    bucket_reading(5.0, 0)\n    assert False, \"Expected ValueError when step <= 0\"\nexcept ValueError:\n    pass\n\ntry:\n    bucket_reading(5.0, -5)\n    assert False, \"Expected ValueError when step < 0\"\nexcept ValueError:\n    pass\n\nraw = [0.0, None, -2.5, 0, 14.2, None]\ncleaned = sanitize_readings(raw)\nassert cleaned == [0.0, -2.5, 0.0, 14.2]\nassert all(type(x) is float for x in cleaned)\nassert raw == [0.0, None, -2.5, 0, 14.2, None]\nassert cleaned is not raw\nassert sanitize_readings([None, None]) == []\n",
+  "hints": [
+    "Think about why `if not val:` misbehaves on numeric data: in Python both `None` and numeric zero (`0`, `0.0`) evaluate as falsy, so only an explicit identity check distinguishes missing data from a real zero.",
+    "In `bucket_reading`, validate `step <= 0` with `raise ValueError(...)` and check `None` before numeric comparisons (comparing `None < 0` raises `TypeError` in Python 3). Use floor division `//` and `int(...)` for the bucket index.",
+    "Pattern: in `bucket_reading`, check `if step <= 0: raise ValueError(...)`, `if value is None: return \"missing\"`, `if value < 0: return \"negative\"`, then return `f\"bucket_{int(value // step)}\"`. In `sanitize_readings`, replace `if not val:` with `if val is None:`."
+  ],
+  "solution_code": "def bucket_reading(value: float | None, step: int) -> str:\n    \"\"\"Classify a sensor reading into 'missing', 'negative', or 'bucket_<idx>'.\"\"\"\n    if step <= 0:\n        raise ValueError(\"step must be positive\")\n    if value is None:\n        return \"missing\"\n    if value < 0:\n        return \"negative\"\n    idx = int(value // step)\n    return f\"bucket_{idx}\"\n\n\ndef sanitize_readings(readings: list[float | None]) -> list[float]:\n    \"\"\"Return a new list of floats with only None entries removed (preserving 0.0!).\"\"\"\n    cleaned: list[float] = []\n    for val in readings:\n        if val is None:\n            continue\n        cleaned.append(float(val))\n    return cleaned\n\n\nif __name__ == \"__main__\":\n    print(\"Bucket 27.9:\", bucket_reading(27.9, 10))\n    print(\"Bucket None:\", bucket_reading(None, 10))\n    raw = [0.0, None, -2.5, 0, 14.2, None]\n    print(\"Sanitized:  \", sanitize_readings(raw))\n"
+}

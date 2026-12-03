@@ -1,0 +1,48 @@
+{
+  "id": "py0-07-exceptions-context-io",
+  "track": "python-zero",
+  "module": "oop-io-capstone",
+  "order": 10,
+  "estimated_minutes": 16,
+  "title": "Exceptions (EAFP), Context Managers (with) & Structured I/O",
+  "from_other_langs": [
+    {
+      "concept": "Resource Cleanup",
+      "other_lang": "C++ RAII / Java `try-with-resources` / Go `defer`",
+      "python": "`with open(path) as f:` (Context Manager)",
+      "note": "Guarantees `__exit__` runs even when exceptions occur."
+    },
+    {
+      "concept": "Error Philosophy",
+      "other_lang": "LBYL (`if key in map` / error codes)",
+      "python": "EAFP (try/except specific exception)",
+      "note": "Catch narrow types like `ValueError`, never bare `except:`."
+    },
+    {
+      "concept": "File Paths",
+      "other_lang": "`std::filesystem::path` / `path.join()`",
+      "python": "`pathlib.Path` with `/` operator (`DATA_DIR / 'file.csv'`)",
+      "note": "Cross-platform, object-oriented path manipulation."
+    }
+  ],
+  "mechanism_md": "## Deterministic Cleanup (`with`) & Structured Data Parsing\n\nBecause CPython garbage collection does not guarantee when reference cycles are freed, Python relies on **context managers (`with`)** for deterministic resource cleanup—the exact equivalent of C++ RAII or Java `try-with-resources`.\n\n### How `with` Works Under the Hood\n```python\nwith ctx as resource:\n    work(resource)\n```\n1. Calls `resource = ctx.__enter__()`.\n2. Runs the indented body.\n3. **Always** calls `ctx.__exit__(exc_type, exc_val, exc_tb)` on exit, even if `return` or an exception interrupts the block.\n\nYou'll see this everywhere in ML: `with open(...) as f:`, `with torch.no_grad():`, and custom timing contexts (`with Timer() as t:`).\n\n### Safe Parsing with `try / except`\nIn Python, **EAFP** (*Easier to Ask Forgiveness than Permission*) is preferred when parsing messy real-world telemetry or CSV strings: attempt `float(raw)` and catch `ValueError` / `TypeError` explicitly rather than writing fragile regex pre-checks.\n\n---\n\n### Your Task\n1. Implement `parse_float_or_default(raw: str | None, default: float = 0.0) -> float` using `try / except (ValueError, TypeError)`.\n2. Implement a context manager class `Timer` that records `elapsed_ms: float` using `time.perf_counter()` across `__enter__` and `__exit__` (returning `self` from `__enter__`).\n3. Implement `load_json_records(path: Path) -> list[dict]` that opens `path` with `with path.open(\"r\", encoding=\"utf-8\") as f:` and returns the parsed JSON list (raising `ValueError` if the root JSON value is not a `list`).",
+  "predict_quiz": {
+    "prompt": "Inside a `try / except / else / finally` block, when does the `else:` clause execute?",
+    "options": [
+      "Only when an exception WAS raised and caught",
+      "Only when NO exception was raised in the `try` block",
+      "Always, just like `finally`",
+      "Python does not allow `else` on a `try` statement"
+    ],
+    "answer_index": 1,
+    "explanation": "The `else:` clause runs strictly if the `try` block completed without raising an exception—keeping the `try` block minimal so you don't accidentally catch unrelated errors from follow-up code."
+  },
+  "starter_code": "import json\nimport time\nfrom pathlib import Path\n\n\ndef parse_float_or_default(raw: str | None, default: float = 0.0) -> float:\n    \"\"\"Convert raw string to float, returning `default` on ValueError or TypeError.\"\"\"\n    # TODO: Use try/except (ValueError, TypeError)\n    pass\n\n\nclass Timer:\n    \"\"\"Context manager measuring block execution time in milliseconds.\"\"\"\n\n    def __init__(self) -> None:\n        self.elapsed_ms: float = 0.0\n        self._start: float = 0.0\n\n    def __enter__(self) -> \"Timer\":\n        # TODO: Capture start timestamp and return self\n        pass\n\n    def __exit__(self, exc_type, exc_val, exc_tb) -> None:\n        # TODO: Compute elapsed milliseconds\n        pass\n\n\ndef load_json_records(path: Path) -> list[dict]:\n    \"\"\"Load a JSON file with a context manager and verify root is a list.\"\"\"\n    # TODO: Open file with `with`, parse via json.load, validate isinstance(data, list)\n    pass\n\n\nif __name__ == \"__main__\":\n    with Timer() as t:\n        vals = [parse_float_or_default(s, -1.0) for s in [\"3.14\", \"bad\", None, \"2.5\"]]\n    print(f\"Parsed {vals} in {t.elapsed_ms:.3f} ms\")\n",
+  "test_code": "import json\nimport tempfile\nfrom pathlib import Path\n\nassert parse_float_or_default(\"3.5\") == 3.5\nassert parse_float_or_default(\"not-a-num\", -1.0) == -1.0\nassert parse_float_or_default(None, 42.0) == 42.0\nassert parse_float_or_default(\"\", 0.0) == 0.0\n\nwith Timer() as t:\n    total = sum(range(10_000))\nassert total == 49_995_000\nassert isinstance(t.elapsed_ms, float) and t.elapsed_ms >= 0.0\n\nwith tempfile.TemporaryDirectory() as tmp:\n    good = Path(tmp) / \"good.json\"\n    good.write_text(json.dumps([{\"id\": 1}, {\"id\": 2}]), encoding=\"utf-8\")\n    assert load_json_records(good) == [{\"id\": 1}, {\"id\": 2}]\n\n    bad = Path(tmp) / \"bad.json\"\n    bad.write_text(json.dumps({\"not\": \"a list\"}), encoding=\"utf-8\")\n    raised = False\n    try:\n        load_json_records(bad)\n    except ValueError:\n        raised = True\n    assert raised is True\n",
+  "hints": [
+    "In `parse_float_or_default`: `try: return float(raw)` followed by `except (ValueError, TypeError): return default`.",
+    "In `Timer`: set `self._start = time.perf_counter()` and `return self` in `__enter__`; in `__exit__`, set `self.elapsed_ms = (time.perf_counter() - self._start) * 1000.0`.",
+    "In `load_json_records`: `with path.open('r', encoding='utf-8') as f: data = json.load(f)`, then `if not isinstance(data, list): raise ValueError('Expected JSON list')`."
+  ],
+  "solution_code": "import json\nimport time\nfrom pathlib import Path\n\n\ndef parse_float_or_default(raw: str | None, default: float = 0.0) -> float:\n    \"\"\"Convert raw string to float, returning `default` on ValueError or TypeError.\"\"\"\n    try:\n        return float(raw)  # type: ignore[arg-type]\n    except (ValueError, TypeError):\n        return default\n\n\nclass Timer:\n    \"\"\"Context manager measuring block execution time in milliseconds.\"\"\"\n\n    def __init__(self) -> None:\n        self.elapsed_ms: float = 0.0\n        self._start: float = 0.0\n\n    def __enter__(self) -> \"Timer\":\n        self._start = time.perf_counter()\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb) -> None:\n        self.elapsed_ms = (time.perf_counter() - self._start) * 1000.0\n\n\ndef load_json_records(path: Path) -> list[dict]:\n    \"\"\"Load a JSON file with a context manager and verify root is a list.\"\"\"\n    with path.open(\"r\", encoding=\"utf-8\") as f:\n        data = json.load(f)\n    if not isinstance(data, list):\n        raise ValueError(\"Expected a JSON list of records\")\n    return data\n\n\nif __name__ == \"__main__\":\n    with Timer() as t:\n        vals = [parse_float_or_default(s, -1.0) for s in [\"3.14\", \"bad\", None, \"2.5\"]]\n    print(f\"Parsed {vals} in {t.elapsed_ms:.3f} ms\")\n"
+}

@@ -1,0 +1,48 @@
+{
+  "id": "py0-06-oop-dataclasses-dunders",
+  "track": "python-zero",
+  "module": "oop-io-capstone",
+  "order": 9,
+  "estimated_minutes": 18,
+  "title": "Classes, @dataclass & Dunder Protocols (__len__, __getitem__)",
+  "from_other_langs": [
+    {
+      "concept": "Constructor & `this`",
+      "other_lang": "Java/C++ `this.x = x`",
+      "python": "`def __init__(self, x): self.x = x`",
+      "note": "`self` is explicit in method signatures, passed automatically on calls."
+    },
+    {
+      "concept": "Data Record / Struct",
+      "other_lang": "Java `record` / C# `record` / Rust `#[derive(Debug, PartialEq)]`",
+      "python": "`@dataclass` decorator",
+      "note": "Auto-generates `__init__`, `__repr__`, and value `__eq__`."
+    },
+    {
+      "concept": "Interfaces / Traits",
+      "other_lang": "`implements Iterable, Indexable`",
+      "python": "Duck typing via dunder hooks (`__len__`, `__getitem__`)",
+      "note": "Exact protocol used by PyTorch `Dataset` and NumPy arrays."
+    }
+  ],
+  "mechanism_md": "## Pythonic OOP: Duck Typing & Data Model Hooks\n\nRather than requiring formal `interface` inheritance everywhere, Python syntax dispatches directly to **special (\"dunder\") methods** on any object that defines them:\n\n- `len(obj)` -> `obj.__len__()`\n- `obj[i]` -> `obj.__getitem__(i)` (bonus: defining `__len__` + `__getitem__` automatically makes an object iterable and sliceable!)\n- `str(obj)` / `repr(obj)` -> `__str__` / `__repr__`\n- `a == b` -> `a.__eq__(b)`\n\n### `@dataclass` Eliminates Boilerplate\nFor structured samples, hyperparameters, or feature records, `@dataclass` automatically synthesizes `__init__`, readable `__repr__`, and structural `__eq__`—and `field(default_factory=list)` avoids the mutable-default trap on fields!\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass Sample:\n    features: tuple[float, ...]\n    label: int\n```\n\nThis exact pattern (`@dataclass` + `__len__` + `__getitem__`) is the backbone of custom PyTorch `Dataset` classes and ML experiment trackers.\n\n---\n\n### Your Task\n1. Define a `@dataclass` named `Sample` with fields `features: tuple[float, ...]` and `label: int`.\n2. Implement class `InMemoryDataset` initialized with `samples: list[Sample]` that implements:\n   - `__len__(self) -> int`: returns number of samples.\n   - `__getitem__(self, idx)`: returns `self._samples[idx]` (works for both integer indices and slices!).\n   - `filter_by_label(self, target_label: int) -> \"InMemoryDataset\"`: returns a new `InMemoryDataset` containing only samples whose `label == target_label`.",
+  "predict_quiz": {
+    "prompt": "If a custom Python class implements `__len__` and `__getitem__(self, i)` (for integer indices `0..n-1`), what happens if you loop `for item in my_obj:`?",
+    "options": [
+      "TypeError: object is not iterable (must define __iter__)",
+      "Python automatically iterates calling `__getitem__(0)`, `__getitem__(1)`, ... until `IndexError`",
+      "It loops infinitely",
+      "It returns None"
+    ],
+    "answer_index": 1,
+    "explanation": "Python's iteration protocol falls back to sequential `__getitem__(0, 1, 2, ...)` until `IndexError` when `__iter__` is not defined—making any sequence-like dataset immediately iterable."
+  },
+  "starter_code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Sample:\n    # TODO: Define `features: tuple[float, ...]` and `label: int`\n    pass\n\n\nclass InMemoryDataset:\n    \"\"\"PyTorch-style sequence dataset supporting len(), indexing, slicing, and filtering.\"\"\"\n\n    def __init__(self, samples: list[Sample]) -> None:\n        # TODO: Store a shallow copy of `samples`\n        pass\n\n    def __len__(self) -> int:\n        pass\n\n    def __getitem__(self, idx: int | slice):\n        pass\n\n    def filter_by_label(self, target_label: int) -> \"InMemoryDataset\":\n        pass\n\n\nif __name__ == \"__main__\":\n    ds = InMemoryDataset([\n        Sample((1.0, 2.0), 0),\n        Sample((3.0, 4.0), 1),\n        Sample((5.0, 6.0), 1),\n    ])\n    print(\"Length:\", len(ds), \"First:\", ds[0])\n    print(\"Label 1 count:\", len(ds.filter_by_label(1)))\n",
+  "test_code": "s1 = Sample((1.0, 2.0), 0)\ns2 = Sample((3.0, 4.0), 1)\ns3 = Sample((5.0, 6.0), 1)\nassert s1 == Sample((1.0, 2.0), 0)\nassert \"Sample\" in repr(s1)\n\nraw = [s1, s2, s3]\nds = InMemoryDataset(raw)\nraw.append(Sample((9.0, 9.0), 0))  # Mutating caller list shouldn't mutate dataset\n\nassert len(ds) == 3\nassert ds[0] == s1\nassert ds[-1] == s3\nassert ds[1:] == [s2, s3]\nassert [item.label for item in ds] == [0, 1, 1]\n\nonly_ones = ds.filter_by_label(1)\nassert isinstance(only_ones, InMemoryDataset)\nassert len(only_ones) == 2\nassert all(s.label == 1 for s in only_ones)\n",
+  "hints": [
+    "In `@dataclass class Sample:`, declare the two annotated fields: `features: tuple[float, ...]` and `label: int`.",
+    "Store `self._samples = list(samples)` in `__init__` so external mutations to the caller's list cannot corrupt the dataset.",
+    "Delegate `__len__` to `len(self._samples)` and `__getitem__` to `self._samples[idx]` (which automatically supports negative indices and slices!)."
+  ],
+  "solution_code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Sample:\n    features: tuple[float, ...]\n    label: int\n\n\nclass InMemoryDataset:\n    \"\"\"PyTorch-style sequence dataset supporting len(), indexing, slicing, and filtering.\"\"\"\n\n    def __init__(self, samples: list[Sample]) -> None:\n        self._samples = list(samples)\n\n    def __len__(self) -> int:\n        return len(self._samples)\n\n    def __getitem__(self, idx: int | slice):\n        return self._samples[idx]\n\n    def filter_by_label(self, target_label: int) -> \"InMemoryDataset\":\n        return InMemoryDataset([s for s in self._samples if s.label == target_label])\n\n\nif __name__ == \"__main__\":\n    ds = InMemoryDataset([\n        Sample((1.0, 2.0), 0),\n        Sample((3.0, 4.0), 1),\n        Sample((5.0, 6.0), 1),\n    ])\n    print(\"Length:\", len(ds), \"First:\", ds[0])\n    print(\"Label 1 count:\", len(ds.filter_by_label(1)))\n"
+}

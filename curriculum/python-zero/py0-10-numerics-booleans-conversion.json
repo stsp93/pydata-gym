@@ -1,0 +1,53 @@
+{
+  "id": "py0-10-numerics-booleans-conversion",
+  "track": "python-zero",
+  "module": "syntax-object-model",
+  "order": 3,
+  "estimated_minutes": 15,
+  "title": "Numeric Precision (int, float, Decimal), Booleans & Casting",
+  "from_other_langs": [
+    {
+      "concept": "Integer Overflow",
+      "other_lang": "C/Java `int64_t` overflows silently at $2^{63}-1$",
+      "python": "`int` has **arbitrary precision** (never overflows!)",
+      "note": "Warning: NumPy `int64` / `uint8` DOES wrap on overflow like C!"
+    },
+    {
+      "concept": "Booleans as Ints",
+      "other_lang": "Java/Go strict `boolean` (cannot add booleans)",
+      "python": "`bool` subclasses `int` (`True == 1`, `False == 0`)",
+      "note": "`sum(x > 0 for x in xs)` counts matching items in one line!"
+    },
+    {
+      "concept": "Short-Circuit Return",
+      "other_lang": "C/Java `a || b` returns `bool`",
+      "python": "`a or b` returns the **operand** (`'' or 'fallback' == 'fallback'`)",
+      "note": "Same behavior as JS `||`, careful with `0 or default`!"
+    }
+  ],
+  "related_drills": [
+    "py-004",
+    "py-005",
+    "py-006"
+  ],
+  "mechanism_md": "## Numeric Representation, Boolean Subclassing & Safe Casting\n\n### 1. Python `int` vs. IEEE-754 `float` vs. `Decimal`\n- **`int`**: Arbitrary precision (`2 ** 200` is exact, no 64-bit overflow!).\n- **`float`**: 64-bit IEEE-754 double precision. Binary representation means `0.1 + 0.2 == 0.30000000000000004` -> **never compare floats with `==`**; use `math.isclose(a, b, rel_tol=1e-9)` (or `np.allclose` in NumPy).\n- **`decimal.Decimal`**: Base-10 exact arithmetic for currency/accounting (`Decimal('0.1') + Decimal('0.2') == Decimal('0.3')`).\n\n### 2. `bool` Is a Subclass of `int`\nIn Python, `isinstance(True, int)` is `True` (`True == 1`, `False == 0`). That powers super clean data expressions:\n- Count passing samples: `sum(x >= 0.5 for x in probs)`\n- Check invariants lazily: `all(x > 0 for x in vals)` and `any(math.isnan(x) for x in vals)` (both short-circuit immediately!).\n\n---\n\n### Your Task\n1. Implement `count_valid_positive(values: list) -> int` using `sum(...)` over a boolean generator, counting items that are numeric (`int` or `float`, **excluding `bool`** since `isinstance(True, int)` is `True`!) and strictly `> 0` and finite (`math.isfinite`).\n2. Implement `exact_decimal_total(price_strings: list[str]) -> str` summing exact base-10 strings via `Decimal` and returning a 2-decimal string (e.g., `\"0.30\"`).\n3. Implement `safe_int_cast(items: list[str]) -> tuple[list[int], list[str]]` converting parseable integer strings (supporting whitespace like `\" 42 \"`, rejecting floats like `\"3.5\"` or text) into `(parsed_ints, rejected_raw_strings)`.",
+  "predict_quiz": {
+    "prompt": "What does `isinstance(True, int)` evaluate to in Python, and what is `True + True + False`?",
+    "options": [
+      "`False` and `TypeError`",
+      "`True` and `2`",
+      "`False` and `True`",
+      "`True` and `True`"
+    ],
+    "answer_index": 1,
+    "explanation": "In Python, `bool` inherits directly from `int` (`True == 1`, `False == 0`). That makes `sum(cond for x in xs)` work naturally, AND means type checks for real numbers should guard `not isinstance(x, bool)`!"
+  },
+  "starter_code": "from decimal import Decimal\nimport math\n\n\ndef count_valid_positive(values: list) -> int:\n    \"\"\"Count finite positive int/float entries while excluding booleans (`True`/`False`).\"\"\"\n    pass\n\n\ndef exact_decimal_total(price_strings: list[str]) -> str:\n    \"\"\"Sum decimal strings without binary float drift, formatted to 2 decimal places.\"\"\"\n    pass\n\n\ndef safe_int_cast(items: list[str]) -> tuple[list[int], list[str]]:\n    \"\"\"Partition raw strings into (successfully cast ints, rejected strings).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    print(\"Valid positives:\", count_valid_positive([1, 2.5, True, -3, float(\"nan\"), float(\"inf\"), \"5\"]))\n    print(\"Exact decimal:\", exact_decimal_total([\"0.10\", \"0.20\"]))\n    print(\"Safe cast:\", safe_int_cast([\" 10 \", \"-4\", \"3.14\", \"abc\"]))\n",
+  "test_code": "assert count_valid_positive([1, 2.5, True, False, 0, -5, float(\"nan\"), float(\"inf\"), \"9\"]) == 2\nassert count_valid_positive([]) == 0\n\nassert exact_decimal_total([\"0.1\", \"0.2\"]) == \"0.30\"\nassert exact_decimal_total([\"19.99\", \"0.01\", \"5.50\"]) == \"25.50\"\nassert exact_decimal_total([]) == \"0.00\"\n\nints, bad = safe_int_cast([\" 42 \", \"-7\", \"0\", \"3.5\", \"hello\", \"\"])\nassert ints == [42, -7, 0]\nassert bad == [\"3.5\", \"hello\", \"\"]\n",
+  "hints": [
+    "In `count_valid_positive`, check `isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x > 0`.",
+    "In `exact_decimal_total`, compute `total = sum((Decimal(p) for p in price_strings), Decimal('0.00'))` and return `f\"{total:.2f}\"`.",
+    "In `safe_int_cast`, iterate through `items`, try `parsed.append(int(raw))`, and on `ValueError` append `raw` to `rejected`."
+  ],
+  "solution_code": "from decimal import Decimal\nimport math\n\n\ndef count_valid_positive(values: list) -> int:\n    \"\"\"Count finite positive int/float entries while excluding booleans (`True`/`False`).\"\"\"\n    return sum(\n        isinstance(x, (int, float))\n        and not isinstance(x, bool)\n        and math.isfinite(x)\n        and x > 0\n        for x in values\n    )\n\n\ndef exact_decimal_total(price_strings: list[str]) -> str:\n    \"\"\"Sum decimal strings without binary float drift, formatted to 2 decimal places.\"\"\"\n    total = sum((Decimal(p) for p in price_strings), Decimal(\"0.00\"))\n    return f\"{total:.2f}\"\n\n\ndef safe_int_cast(items: list[str]) -> tuple[list[int], list[str]]:\n    \"\"\"Partition raw strings into (successfully cast ints, rejected strings).\"\"\"\n    parsed: list[int] = []\n    rejected: list[str] = []\n    for raw in items:\n        try:\n            parsed.append(int(raw))\n        except ValueError:\n            rejected.append(raw)\n    return parsed, rejected\n\n\nif __name__ == \"__main__\":\n    print(\"Valid positives:\", count_valid_positive([1, 2.5, True, -3, float(\"nan\"), float(\"inf\"), \"5\"]))\n    print(\"Exact decimal:\", exact_decimal_total([\"0.10\", \"0.20\"]))\n    print(\"Safe cast:\", safe_int_cast([\" 10 \", \"-4\", \"3.14\", \"abc\"]))\n"
+}
