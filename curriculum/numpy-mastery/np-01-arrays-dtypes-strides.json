@@ -1,0 +1,49 @@
+{
+  "id": "np-01-arrays-dtypes-strides",
+  "track": "numpy-mastery",
+  "module": "arrays-indexing",
+  "order": 1,
+  "estimated_minutes": 18,
+  "title": "Arrays, dtypes, Memory Layout & Strides",
+  "from_other_langs": [
+    {
+      "concept": "Typed Contiguous Array",
+      "other_lang": "C `float arr[N][M]` / JS `Float32Array`",
+      "python": "`np.ndarray` (`dtype=np.float32`)",
+      "note": "No per-element PyObject boxing; raw C buffer + metadata header."
+    },
+    {
+      "concept": "Transpose / Reshape",
+      "other_lang": "Often allocates a new 2D matrix copy",
+      "python": "`arr.T` / `arr.reshape(...)` -> O(1) view",
+      "note": "Rewrites `shape` and `strides` while sharing the same byte buffer."
+    }
+  ],
+  "related_drills": [
+    "np100-003",
+    "np100-004",
+    "np100-007",
+    "np100-009",
+    "np100-011"
+  ],
+  "mechanism_md": "## What a NumPy `ndarray` Actually Is in RAM\n\nUnlike a Python `list` of scattered `PyObject*` pointers, a NumPy `ndarray` pairs:\n1. **A single contiguous raw byte buffer** of homogeneous C values (`uint8` = 1 B, `float32` = 4 B, `float64` = 8 B).\n2. **A lightweight metadata header**: `dtype`, `shape`, `ndim`, and **`strides`**.\n\n### Stride Arithmetic & Zero-Copy Views\n`strides` gives the byte step needed to move by 1 index along each axis:\n\n$$\\text{offset}(i, j) = i \\cdot \\text{strides}[0] + j \\cdot \\text{strides}[1]$$\n\nBecause indexing is pure stride arithmetic, `arr.reshape(...)` (on contiguous arrays) and `arr.T` are **$O(1)$ zero-copy views** sharing the exact same memory (`np.shares_memory(a, b) == True`).\n\n### Precision & Silent Overflow (`uint8` vs. `uint16` / `float32`)\nRaw images arrive as `uint8` (`0..255`). Unlike Python's arbitrary-precision `int`, fixed-width NumPy integer arithmetic wraps silently modulo $2^b$ (`np.uint8(250) + np.uint8(20) == 14`). Always widen to a larger dtype before summing or normalizing!\n\n---\n\n### Your Task\n1. Implement `inspect_layout(arr)` returning a dict with keys `\"shape\"`, `\"ndim\"`, `\"dtype\"` (string name), `\"strides\"`, and `\"nbytes\"`.\n2. Implement `flatten_image_batch(images)` converting a `(N, H, W)` `uint8` batch to `float32` values in `[0.0, 1.0]` and flattening each image into a row of shape `(N, H * W)`.\n3. **Overflow Bug Hunt — fix `blend_uint8_images(img_a, img_b)`**: The starter code averages two `uint8` images directly in `uint8`, causing bright pixels (`> 127`) to silently wrap modulo 256 into dark artifacts! Fix it to compute the accurate pixel-wise average and return a `uint8` array without mutating either input.",
+  "predict_quiz": {
+    "prompt": "A C-contiguous NumPy array has `dtype=np.float32` (4 bytes per element) and `shape=(2, 5)`. What is `arr.strides`?",
+    "options": [
+      "(2, 5)",
+      "(20, 4)",
+      "(4, 20)",
+      "(40, 8)"
+    ],
+    "answer_index": 1,
+    "explanation": "In C (row-major) order, adjacent columns are 4 bytes apart, and advancing 1 row skips 5 columns = 5 * 4 = 20 bytes, so `strides == (20, 4)`."
+  },
+  "starter_code": "import numpy as np\n\n\ndef inspect_layout(arr: np.ndarray) -> dict:\n    \"\"\"Return shape, ndim, dtype name, strides, and total byte size.\"\"\"\n    # TODO: Return a dict inspecting the ndarray metadata header\n    pass\n\n\ndef flatten_image_batch(images: np.ndarray) -> np.ndarray:\n    \"\"\"Normalize (N, H, W) uint8 images to float32 in [0, 1] and reshape to (N, H * W).\"\"\"\n    # TODO: Avoid upcasting to float64 and flatten spatial dimensions per image\n    pass\n\n\ndef blend_uint8_images(img_a: np.ndarray, img_b: np.ndarray) -> np.ndarray:\n    \"\"\"Return pixel-wise 50/50 average of two uint8 images as uint8 without overflow.\"\"\"\n    # BUG: Adding two uint8 arrays wraps modulo 256 before dividing!\n    return ((img_a + img_b) // 2).astype(np.uint8)\n\n\nif __name__ == \"__main__\":\n    mat = np.arange(12, dtype=np.float32).reshape(3, 4)\n    print(\"Original:\", inspect_layout(mat))\n    print(\"Transpose:\", inspect_layout(mat.T))\n    print(\"Shares memory?\", np.shares_memory(mat, mat.T))\n    a = np.array([[200, 250]], dtype=np.uint8)\n    b = np.array([[200, 200]], dtype=np.uint8)\n    print(\"Blended bright pixels:\", blend_uint8_images(a, b))\n",
+  "test_code": "import numpy as np\n\nmat = np.zeros((3, 4), dtype=np.float32)\ninfo = inspect_layout(mat)\nassert info[\"shape\"] == (3, 4)\nassert info[\"ndim\"] == 2\nassert info[\"dtype\"] == \"float32\"\nassert info[\"strides\"] == (16, 4)\nassert info[\"nbytes\"] == 48\n\nimgs = np.full((4, 3, 3), 255, dtype=np.uint8)\nimgs[0, 0, 0] = 0\nflat = flatten_image_batch(imgs)\nassert flat.shape == (4, 9)\nassert flat.dtype == np.float32\nassert np.isclose(flat[0, 0], 0.0)\nassert np.isclose(flat[0, 1], 1.0)\n\na = np.array([[200, 250, 0], [255, 10, 128]], dtype=np.uint8)\nb = np.array([[200, 200, 254], [255, 20, 127]], dtype=np.uint8)\nblended = blend_uint8_images(a, b)\nassert blended.dtype == np.uint8\nassert blended.shape == (2, 3)\nassert blended[0, 0] == 200\nassert blended[0, 1] == 225\nassert blended[0, 2] == 127\nassert blended[1, 0] == 255\nassert blended[1, 1] == 15\nassert int(blended[1, 2]) in (127, 128)\nassert a[0, 0] == 200 and b[0, 0] == 200\n",
+  "hints": [
+    "Why does `blend_uint8_images` fail on bright pixels? The sum of two `uint8` values can reach `510`, which overflows 8 bits before division ever happens. Cast to a wider dtype before adding, then cast back to `uint8` at the end.",
+    "For metadata, every `ndarray` exposes `.shape`, `.ndim`, `.dtype.name`, `.strides`, and `.nbytes`. For flattening, use `.astype(np.float32)` and `.reshape(n, -1)`—remember Python `float` scalars can promote `float32` depending on NumPy casting rules unless you keep `np.float32`.",
+    "Patterns: `normalized = images.astype(np.float32) / np.float32(255.0)` then `.reshape(images.shape[0], -1)`; and in `blend_uint8_images`, `((img_a.astype(np.uint16) + img_b.astype(np.uint16)) // 2).astype(np.uint8)`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef inspect_layout(arr: np.ndarray) -> dict:\n    \"\"\"Return shape, ndim, dtype name, strides, and total byte size.\"\"\"\n    return {\n        \"shape\": arr.shape,\n        \"ndim\": arr.ndim,\n        \"dtype\": arr.dtype.name,\n        \"strides\": arr.strides,\n        \"nbytes\": arr.nbytes,\n    }\n\n\ndef flatten_image_batch(images: np.ndarray) -> np.ndarray:\n    \"\"\"Normalize (N, H, W) uint8 images to float32 in [0, 1] and reshape to (N, H * W).\"\"\"\n    normalized = images.astype(np.float32) / np.float32(255.0)\n    return normalized.reshape(images.shape[0], -1)\n\n\ndef blend_uint8_images(img_a: np.ndarray, img_b: np.ndarray) -> np.ndarray:\n    \"\"\"Return pixel-wise 50/50 average of two uint8 images as uint8 without overflow.\"\"\"\n    total = img_a.astype(np.uint16) + img_b.astype(np.uint16)\n    return (total // 2).astype(np.uint8)\n\n\nif __name__ == \"__main__\":\n    mat = np.arange(12, dtype=np.float32).reshape(3, 4)\n    print(\"Original:\", inspect_layout(mat))\n    print(\"Transpose:\", inspect_layout(mat.T))\n    print(\"Shares memory?\", np.shares_memory(mat, mat.T))\n    a = np.array([[200, 250]], dtype=np.uint8)\n    b = np.array([[200, 200]], dtype=np.uint8)\n    print(\"Blended bright pixels:\", blend_uint8_images(a, b))\n"
+}

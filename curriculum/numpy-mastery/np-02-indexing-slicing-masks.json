@@ -1,0 +1,49 @@
+{
+  "id": "np-02-indexing-slicing-masks",
+  "track": "numpy-mastery",
+  "module": "arrays-indexing",
+  "order": 2,
+  "estimated_minutes": 20,
+  "title": "1D/2D Slicing, Boolean Masks & Fancy Indexing",
+  "from_other_langs": [
+    {
+      "concept": "2D Indexing",
+      "other_lang": "`mat[r][c]` (double lookup)",
+      "python": "`mat[r, c]` and `mat[1:3, ::2]`",
+      "note": "Single tuple index operates directly on strides without intermediate row objects."
+    },
+    {
+      "concept": "Conditional Selection",
+      "other_lang": "`for` loop + `if (x > 0) ...`",
+      "python": "`arr[arr > 0]` and `np.where(cond, a, b)`",
+      "note": "Use bitwise `&`, `|`, `~` with parentheses for element-wise masks, never `and`/`or`."
+    }
+  ],
+  "related_drills": [
+    "np100-008",
+    "np100-010",
+    "np100-015",
+    "np100-025",
+    "np100-045"
+  ],
+  "mechanism_md": "## Views vs. Copies Across NumPy's Three Indexing Modes\n\nNumPy supports three distinct indexing engines—knowing which returns a **view** vs. a **copy** prevents silent data corruption:\n\n1. **Basic slicing (`a[1:4, ::2]`)**: adjusts the base pointer and multiplies strides -> returns a **zero-copy view**. Writing `sub[:] = 0` mutates `a`!\n2. **Boolean masking (`a[(a >= low) & (a <= high)]`)**: selects irregular entries that cannot be represented by constant strides -> allocates a **new 1D copy**.\n3. **Fancy (integer array) indexing (`a[[2, 0, 3]]`)**: gathers arbitrary rows/elements in any order (e.g., top-$k$ predictions via `np.argsort`) -> allocates a **new copy**.\n\n### Conditional Vectorized Branching: `np.where(cond, x, y)`\nThink of `np.where` as a vectorized ternary operator (`cond ? x : y`) evaluated in C across every element simultaneously.\n\n---\n\n### Your Task\n1. Implement `extract_border_zeroed(matrix)` returning a **copy** of a 2D array with the outer border kept intact and the interior zeroed out—without mutating `matrix`.\n2. Implement `clip_outliers(values, low, high)` returning a copy where entries below `low` are set to `low` and entries above `high` are set to `high`.\n3. Implement `select_in_range_and_label(values, threshold)` returning `(filtered_positive, labels)` where `filtered_positive` contains all elements strictly greater than `0`, and `labels` is a string array of the same shape as `values` containing `\"high\"` where `values >= threshold` and `\"low\"` otherwise.\n4. **Fancy Indexing — implement `top_k_rows(matrix, scores, k)`**: Given a 2D `(N, D)` feature matrix and a 1D `(N,)` score vector, return the `(k, D)` submatrix of the `k` highest-scoring rows ordered from highest score to lowest score (returning a copy, not a view).",
+  "predict_quiz": {
+    "prompt": "What is `a[1]` after running:\n\na = np.array([10, 20, 30, 40])\nb = a[1:3]\nb[0] = 999",
+    "options": [
+      "20 (because slicing copies the array, just like Python lists)",
+      "999 (because basic NumPy slicing returns a zero-copy view)",
+      "IndexError",
+      "ValueError: assignment destination is read-only"
+    ],
+    "answer_index": 1,
+    "explanation": "Unlike Python lists (where `lst[1:3]` allocates a copy), basic NumPy slicing returns a view over the exact same byte buffer. Mutating `b[0]` mutates `a[1]` directly!"
+  },
+  "starter_code": "import numpy as np\n\n\ndef extract_border_zeroed(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Return a copy of 2D `matrix` with its interior zeroed out.\"\"\"\n    pass\n\n\ndef clip_outliers(values: np.ndarray, low: float, high: float) -> np.ndarray:\n    \"\"\"Return a copy with values outside [low, high] clamped to the bounds.\"\"\"\n    pass\n\n\ndef select_in_range_and_label(values: np.ndarray, threshold: float) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Filter strictly positive values and label each element 'high' (>= threshold) or 'low'.\"\"\"\n    pass\n\n\ndef top_k_rows(matrix: np.ndarray, scores: np.ndarray, k: int) -> np.ndarray:\n    \"\"\"Gather the k rows of `matrix` with highest `scores`, ordered descending.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    m = np.ones((4, 4), dtype=int)\n    print(\"Border only:\\n\", extract_border_zeroed(m))\n    v = np.array([-3.0, 0.5, 2.5, 11.0])\n    print(\"Clipped:\", clip_outliers(v, 0.0, 5.0))\n    print(\"Filtered & labeled:\", select_in_range_and_label(v, 2.0))\n    X = np.arange(12).reshape(4, 3)\n    print(\"Top-2 rows:\\n\", top_k_rows(X, np.array([0.2, 0.9, 0.1, 0.7]), k=2))\n",
+  "test_code": "import numpy as np\n\nm = np.full((4, 5), 7)\nborder = extract_border_zeroed(m)\nassert border.shape == (4, 5)\nassert np.all(border[1:-1, 1:-1] == 0)\nassert np.all(border[0, :] == 7) and np.all(border[:, 0] == 7)\nassert m[1, 1] == 7  # Original matrix untouched\n\nsensor = np.array([-4.0, 0.5, 2.0, 12.0])\nclipped = clip_outliers(sensor, 0.0, 5.0)\nassert np.allclose(clipped, [0.0, 0.5, 2.0, 5.0])\nassert sensor[0] == -4.0\n\npos, labels = select_in_range_and_label(np.array([-2.0, 0.0, 1.5, 4.0]), 2.0)\nassert np.allclose(pos, [1.5, 4.0])\nassert list(labels) == [\"low\", \"low\", \"low\", \"high\"]\n\nX = np.array([[10, 11], [20, 21], [30, 31], [40, 41]])\nscores = np.array([0.15, 0.85, 0.42, 0.95])\ntop2 = top_k_rows(X, scores, k=2)\nassert top2.shape == (2, 2)\nassert np.array_equal(top2, np.array([[40, 41], [20, 21]]))\nassert not np.shares_memory(top2, X)\ntop0 = top_k_rows(X, scores, k=0)\nassert top0.shape == (0, 2)\n",
+  "hints": [
+    "Remember NumPy's view vs. copy rule: always `.copy()` before mutating a slice or mask in-place so the caller's array stays untouched. For `top_k_rows`, compute the sorted index order first rather than sorting the rows directly.",
+    "Use 2D slicing `[1:-1, 1:-1]` for the interior, boolean masks (`out < low`, `out > high`) or `np.clip` for clamping, `np.where` for vectorized string labels, and `np.argsort` to obtain row indices.",
+    "Patterns: `np.where(values >= threshold, \"high\", \"low\")`; for `top_k_rows`, compute `idx = np.argsort(scores)[::-1][:k]` and gather rows via fancy indexing `matrix[idx]`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef extract_border_zeroed(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Return a copy of 2D `matrix` with its interior zeroed out.\"\"\"\n    out = matrix.copy()\n    out[1:-1, 1:-1] = 0\n    return out\n\n\ndef clip_outliers(values: np.ndarray, low: float, high: float) -> np.ndarray:\n    \"\"\"Return a copy with values outside [low, high] clamped to the bounds.\"\"\"\n    out = values.copy()\n    out[out < low] = low\n    out[out > high] = high\n    return out\n\n\ndef select_in_range_and_label(values: np.ndarray, threshold: float) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Filter strictly positive values and label each element 'high' (>= threshold) or 'low'.\"\"\"\n    return values[values > 0], np.where(values >= threshold, \"high\", \"low\")\n\n\ndef top_k_rows(matrix: np.ndarray, scores: np.ndarray, k: int) -> np.ndarray:\n    \"\"\"Gather the k rows of `matrix` with highest `scores`, ordered descending.\"\"\"\n    idx = np.argsort(scores)[::-1][:k]\n    return matrix[idx]\n\n\nif __name__ == \"__main__\":\n    m = np.ones((4, 4), dtype=int)\n    print(\"Border only:\\n\", extract_border_zeroed(m))\n    v = np.array([-3.0, 0.5, 2.5, 11.0])\n    print(\"Clipped:\", clip_outliers(v, 0.0, 5.0))\n    print(\"Filtered & labeled:\", select_in_range_and_label(v, 2.0))\n    X = np.arange(12).reshape(4, 3)\n    print(\"Top-2 rows:\\n\", top_k_rows(X, np.array([0.2, 0.9, 0.1, 0.7]), k=2))\n"
+}

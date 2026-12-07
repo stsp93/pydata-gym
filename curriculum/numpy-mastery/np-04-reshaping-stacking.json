@@ -1,0 +1,34 @@
+{
+  "id": "np-04-reshaping-stacking",
+  "track": "numpy-mastery",
+  "module": "broadcasting-vectorization",
+  "order": 4,
+  "estimated_minutes": 16,
+  "title": "Reshaping, Axes, Stacking & Feature Matrix Assembly",
+  "related_drills": [
+    "np100-009",
+    "np100-016",
+    "np100-055",
+    "np100-064"
+  ],
+  "mechanism_md": "## Thinking in Axes: Reshaping, `hstack`/`vstack` & `concatenate`\n\nAlmost every bug in NumPy, Scikit-learn, and PyTorch comes from mismatched **axis ranks**: e.g., passing a 1D feature vector of shape `(N,)` when an estimator requires a 2D column matrix `(N, 1)`.\n\n### Core Shape Operations\n- **`reshape(-1, 1)`**: `-1` tells NumPy to infer the remaining dimension from `arr.size`.\n- **`np.vstack([A, B])` / `np.concatenate(..., axis=0)`**: stacks **more samples (rows)** vertically—columns must match.\n- **`np.hstack([A, B])` / `np.column_stack([x1, x2])`**: joins **more features (columns)** horizontally—rows must match.\n- **`np.stack([A, B], axis=0)`**: creates a **brand-new axis** (e.g., stacking three `(H, W)` channels into an `(3, H, W)` image tensor).\n\n---\n\n### Your Task\n1. Implement `add_bias_column(X)` taking a 2D feature matrix of shape `(N, D)` (or 1D `(N,)`, reshaped to `(N, 1)`) and prepending a column of `1.0`s on the left to produce shape `(N, D + 1)` (the classic linear-regression design matrix!).\n2. Implement `combine_batches(batches)` taking a list of 2D arrays with the same column count and stacking them vertically along `axis=0`.\n3. Implement `stack_rgb_channels(r, g, b)` combining three `(H, W)` arrays into a single `(H, W, 3)` channel-last image tensor.",
+  "predict_quiz": {
+    "prompt": "Given two arrays `A` and `B`, each of shape `(4, 3)`, what are the shapes of `np.concatenate([A, B], axis=0)` vs. `np.stack([A, B], axis=0)`?",
+    "options": [
+      "Both are (8, 3)",
+      "(8, 3) and (2, 4, 3)",
+      "(4, 6) and (2, 4, 3)",
+      "(2, 4, 3) and (8, 3)"
+    ],
+    "answer_index": 1,
+    "explanation": "`concatenate(..., axis=0)` joins along an *existing* axis (4 + 4 = 8 -> `(8, 3)`), whereas `stack(..., axis=0)` inserts a *brand-new* axis of length 2 -> `(2, 4, 3)`."
+  },
+  "starter_code": "import numpy as np\n\n\ndef add_bias_column(X: np.ndarray) -> np.ndarray:\n    \"\"\"Prepend a column of 1.0s to X (promoting 1D (N,) to (N, 1) first).\"\"\"\n    pass\n\n\ndef combine_batches(batches: list[np.ndarray]) -> np.ndarray:\n    \"\"\"Vertically concatenate a list of 2D feature batches along axis=0.\"\"\"\n    pass\n\n\ndef stack_rgb_channels(r: np.ndarray, g: np.ndarray, b: np.ndarray) -> np.ndarray:\n    \"\"\"Stack three (H, W) channel arrays into a single (H, W, 3) image tensor.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    print(\"Design matrix:\\n\", add_bias_column(np.array([2.0, 4.0, 6.0])))\n    rgb = stack_rgb_channels(np.ones((2, 2)), np.zeros((2, 2)), np.full((2, 2), 2))\n    print(\"RGB shape:\", rgb.shape)\n",
+  "test_code": "import numpy as np\n\nX2d = np.array([[2.0, 3.0], [4.0, 5.0]])\nD2 = add_bias_column(X2d)\nassert D2.shape == (2, 3)\nassert np.allclose(D2, [[1.0, 2.0, 3.0], [1.0, 4.0, 5.0]])\n\nX1d = np.array([10.0, 20.0, 30.0])\nD1 = add_bias_column(X1d)\nassert D1.shape == (3, 2)\nassert np.allclose(D1[:, 0], [1.0, 1.0, 1.0])\nassert np.allclose(D1[:, 1], [10.0, 20.0, 30.0])\n\nbatched = combine_batches([np.ones((2, 4)), np.zeros((3, 4))])\nassert batched.shape == (5, 4)\nassert np.all(batched[:2] == 1) and np.all(batched[2:] == 0)\n\nrgb = stack_rgb_channels(np.full((3, 4), 1), np.full((3, 4), 2), np.full((3, 4), 3))\nassert rgb.shape == (3, 4, 3)\nassert np.all(rgb[:, :, 0] == 1) and np.all(rgb[:, :, 2] == 3)\n",
+  "hints": [
+    "In `add_bias_column`, check `if X.ndim == 1: X = X.reshape(-1, 1)`, create `ones = np.ones((X.shape[0], 1), dtype=X.dtype)`, and return `np.hstack([ones, X])`.",
+    "In `combine_batches`, return `np.vstack(batches)` (or `np.concatenate(batches, axis=0)`).",
+    "In `stack_rgb_channels`, use `np.stack([r, g, b], axis=-1)`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef add_bias_column(X: np.ndarray) -> np.ndarray:\n    \"\"\"Prepend a column of 1.0s to X (promoting 1D (N,) to (N, 1) first).\"\"\"\n    X2 = X.reshape(-1, 1) if X.ndim == 1 else X\n    ones = np.ones((X2.shape[0], 1), dtype=X2.dtype)\n    return np.hstack([ones, X2])\n\n\ndef combine_batches(batches: list[np.ndarray]) -> np.ndarray:\n    \"\"\"Vertically concatenate a list of 2D feature batches along axis=0.\"\"\"\n    return np.vstack(batches)\n\n\ndef stack_rgb_channels(r: np.ndarray, g: np.ndarray, b: np.ndarray) -> np.ndarray:\n    \"\"\"Stack three (H, W) channel arrays into a single (H, W, 3) image tensor.\"\"\"\n    return np.stack([r, g, b], axis=-1)\n\n\nif __name__ == \"__main__\":\n    print(\"Design matrix:\\n\", add_bias_column(np.array([2.0, 4.0, 6.0])))\n    rgb = stack_rgb_channels(np.ones((2, 2)), np.zeros((2, 2)), np.full((2, 2), 2))\n    print(\"RGB shape:\", rgb.shape)\n"
+}

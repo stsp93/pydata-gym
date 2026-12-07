@@ -1,0 +1,33 @@
+{
+  "id": "np-07-statistics-nan-outliers",
+  "track": "numpy-mastery",
+  "module": "numpy-linalg",
+  "order": 6,
+  "estimated_minutes": 18,
+  "title": "Statistical Analysis, Percentiles, IQR Outliers & NaN-Safe Ops",
+  "related_drills": [
+    "np100-013",
+    "np100-014",
+    "np100-060",
+    "np100-100"
+  ],
+  "mechanism_md": "## Robust Statistics & NaN Propagation in NumPy\n\n### 1. Why One `np.nan` Poisons Standard Reductions\nBy IEEE-754 rules, any arithmetic with `NaN` yields `NaN`—so `np.mean([1.0, 2.0, np.nan])` returns `nan`! NumPy provides dedicated NaN-ignoring kernels (`np.nanmean`, `np.nanmedian`, `np.nanstd`, `np.nanpercentile`) that mask missing elements in C.\n\n### 2. Robust Outlier Detection via IQR (Interquartile Range)\nMean and standard deviation are easily distorted by a single sensor spike (e.g., `9999.0`). Using quartiles $Q_1 = P_{25}$ and $Q_3 = P_{75}$ with $\\text{IQR} = Q_3 - Q_1$:\n\n$$\\text{inlier} \\iff Q_1 - 1.5 \\cdot \\text{IQR} \\le x \\le Q_3 + 1.5 \\cdot \\text{IQR}$$\n\n### 3. `ddof=0` vs. `ddof=1`\nNumPy `np.std` defaults to **population** std (`ddof=0`, dividing by $N$), whereas Pandas `.std()` defaults to **sample** std (`ddof=1`, dividing by $N - 1$). Pass `ddof=1` explicitly whenever matching sample statistics!\n\n---\n\n### Your Task\n1. Implement `nan_safe_summary(arr)` returning a dict `{\"mean\", \"median\", \"sample_std\", \"p25\", \"p75\"}` computed with NaN-safe functions (`ddof=1` for `sample_std`).\n2. Implement `detect_iqr_outliers(values)` taking a 1D NumPy array (possibly containing `np.nan`), computing $Q_1, Q_3$ via `np.nanpercentile`, and returning a boolean mask of the same shape that is `True` strictly where finite values fall outside $[Q_1 - 1.5 \\cdot \\text{IQR},\\; Q_3 + 1.5 \\cdot \\text{IQR}]$ (NaNs should evaluate to `False`).",
+  "predict_quiz": {
+    "prompt": "Why does `np.std([2, 4, 6])` give `1.6329...` while `pd.Series([2, 4, 6]).std()` gives `2.0`?",
+    "options": [
+      "Pandas rounds standard deviations to integers",
+      "NumPy defaults to `ddof=0` (divides variance by N), whereas Pandas defaults to `ddof=1` (Bessel's correction, N - 1)",
+      "NumPy uses float32 by default",
+      "Pandas ignores the largest element"
+    ],
+    "answer_index": 1,
+    "explanation": "NumPy computes population variance (`ddof=0` -> $\\sqrt{8/3} \\approx 1.633$), while Pandas computes unbiased sample variance (`ddof=1` -> $\\sqrt{8/2} = 2.0$). Passing `ddof=1` to `np.std` aligns them exactly."
+  },
+  "starter_code": "import numpy as np\n\n\ndef nan_safe_summary(arr: np.ndarray) -> dict[str, float]:\n    \"\"\"Return NaN-safe mean, median, sample_std (ddof=1), p25, and p75 as floats.\"\"\"\n    pass\n\n\ndef detect_iqr_outliers(values: np.ndarray) -> np.ndarray:\n    \"\"\"Return boolean mask marking values outside [Q1 - 1.5*IQR, Q3 + 1.5*IQR] (NaN -> False).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    sensor = np.array([10.0, 11.0, 12.0, 10.5, 11.5, np.nan, 95.0, -40.0])\n    print(\"Summary:\", nan_safe_summary(sensor))\n    mask = detect_iqr_outliers(sensor)\n    print(\"Outlier mask:\", mask)\n    if mask is not None:\n        print(\"Flagged outliers:\", sensor[mask])\n",
+  "test_code": "import numpy as np\n\na = np.array([2.0, 4.0, 6.0, np.nan, 8.0])\ns = nan_safe_summary(a)\nassert np.isclose(s[\"mean\"], 5.0)\nassert np.isclose(s[\"median\"], 5.0)\nassert np.isclose(s[\"sample_std\"], np.std([2.0, 4.0, 6.0, 8.0], ddof=1))\nassert np.isclose(s[\"p25\"], 3.5) and np.isclose(s[\"p75\"], 6.5)\n\ndata = np.array([10.0, 11.0, 12.0, 10.5, 11.5, 11.2, np.nan, 100.0, -50.0])\nmask = detect_iqr_outliers(data)\nassert mask.dtype == np.bool_ and mask.shape == data.shape\nassert list(mask) == [False, False, False, False, False, False, False, True, True]\n",
+  "hints": [
+    "Use `np.nanmean`, `np.nanmedian`, `np.nanstd(arr, ddof=1)`, and `q1, q3 = np.nanpercentile(arr, [25, 75])`.",
+    "In `detect_iqr_outliers`, compute `iqr = q3 - q1`, `low = q1 - 1.5 * iqr`, `high = q3 + 1.5 * iqr`, and return `~np.isnan(values) & ((values < low) | (values > high))`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef nan_safe_summary(arr: np.ndarray) -> dict[str, float]:\n    \"\"\"Return NaN-safe mean, median, sample_std (ddof=1), p25, and p75 as floats.\"\"\"\n    p25, p75 = np.nanpercentile(arr, [25, 75])\n    return {\n        \"mean\": float(np.nanmean(arr)),\n        \"median\": float(np.nanmedian(arr)),\n        \"sample_std\": float(np.nanstd(arr, ddof=1)),\n        \"p25\": float(p25),\n        \"p75\": float(p75),\n    }\n\n\ndef detect_iqr_outliers(values: np.ndarray) -> np.ndarray:\n    \"\"\"Return boolean mask marking values outside [Q1 - 1.5*IQR, Q3 + 1.5*IQR] (NaN -> False).\"\"\"\n    q1, q3 = np.nanpercentile(values, [25, 75])\n    iqr = q3 - q1\n    low = q1 - 1.5 * iqr\n    high = q3 + 1.5 * iqr\n    return (~np.isnan(values)) & ((values < low) | (values > high))\n\n\nif __name__ == \"__main__\":\n    sensor = np.array([10.0, 11.0, 12.0, 10.5, 11.5, np.nan, 95.0, -40.0])\n    print(\"Summary:\", nan_safe_summary(sensor))\n    mask = detect_iqr_outliers(sensor)\n    print(\"Outlier mask:\", mask)\n    print(\"Flagged outliers:\", sensor[mask])\n"
+}

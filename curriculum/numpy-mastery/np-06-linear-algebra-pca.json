@@ -1,0 +1,42 @@
+{
+  "id": "np-06-linear-algebra-pca",
+  "track": "numpy-mastery",
+  "module": "numpy-linalg",
+  "order": 7,
+  "estimated_minutes": 22,
+  "title": "Linear Algebra: Matrix Multiply (@), Covariance & SVD/PCA",
+  "from_other_langs": [
+    {
+      "concept": "Matrix Multiply vs Element-wise",
+      "other_lang": "MATLAB `*` is matmul, `.*` is element-wise",
+      "python": "`A * B` is element-wise; `A @ B` is matrix multiply!",
+      "note": "PEP 465 `@` operator calls BLAS DGEMM via `np.matmul`."
+    }
+  ],
+  "related_drills": [
+    "np100-024",
+    "np100-062",
+    "np100-070",
+    "np100-082"
+  ],
+  "mechanism_md": "## Linear Algebra Under the Hood: `@`, Covariance & SVD\n\nEvery linear model, neural layer, Kalman filter, and PCA projection rests on a handful of BLAS/LAPACK primitives inside `numpy.linalg`:\n\n1. **Matrix multiplication (`A @ B`)**: `(M, K) @ (K, N) -> (M, N)`. Remember `*` is **element-wise** (Hadamard) product!\n2. **Sample Covariance Matrix**: Given centered data $X_c = X - \\bar{X}$ of shape $(N, D)$:\n\n$$\\Sigma = \\frac{1}{N - 1} X_c^T X_c \\in \\mathbb{R}^{D \\times D}$$\n\n3. **Singular Value Decomposition (SVD) & PCA**: Factorizing $X_c = U S V^T$ (`np.linalg.svd(Xc, full_matrices=False)`) gives the principal axes directly as the rows of $V^T$ (columns of $V$), sorted from highest to lowest explained variance:\n\n$$\\text{explained\\_variance\\_ratio}_k = \\frac{S_k^2}{\\sum_j S_j^2}$$\n\n---\n\n### Your Task\n1. Implement `covariance_matrix(X)` from scratch using centering + `@` (matching `np.cov(X, rowvar=False)` for `(N, D)` matrices).\n2. Implement `pca_project(X, k)` that centers `X`, computes SVD via `np.linalg.svd(Xc, full_matrices=False)`, and returns `(projected_X, explained_ratio)` where `projected_X` has shape `(N, k)` (`Xc @ Vt[:k].T`) and `explained_ratio` has shape `(k,)`.",
+  "predict_quiz": {
+    "prompt": "If `A` has shape `(100, 5)` and `W` has shape `(5, 3)`, what are the results of `A @ W` vs. `A * W`?",
+    "options": [
+      "Both return shape (100, 3)",
+      "`A @ W` returns shape (100, 3); `A * W` raises `ValueError` (broadcast shape mismatch)",
+      "`A @ W` raises `ValueError`; `A * W` returns shape (100, 3)",
+      "Both return shape (5, 5)"
+    ],
+    "answer_index": 1,
+    "explanation": "`@` performs matrix multiplication `(100, 5) @ (5, 3) -> (100, 3)`. `*` attempts element-wise broadcasting on `(100, 5)` vs `(5, 3)` whose trailing dims `5` and `3` are incompatible, raising `ValueError`."
+  },
+  "starter_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef covariance_matrix(X: np.ndarray) -> np.ndarray:\n    \"\"\"Compute (D, D) sample covariance matrix of (N, D) data using centering and `@`.\"\"\"\n    pass\n\n\ndef pca_project(X: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Project (N, D) data onto top-k principal components via SVD.\n\n    Returns (X_proj of shape (N, k), explained_variance_ratio of shape (k,)).\n    \"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(7)\n    t = rng.normal(size=(200, 1))\n    X = np.hstack([t * 3.0, t * 2.0 + rng.normal(scale=0.3, size=(200, 1)), rng.normal(scale=0.2, size=(200, 1))])\n    cov = covariance_matrix(X)\n    print(\"Covariance matrix:\\n\", cov)\n    proj_info = pca_project(X, k=2)\n    if proj_info is not None:\n        X_proj, ratios = proj_info\n        print(\"Explained variance ratios:\", np.round(ratios, 4))\n        fig, ax = plt.subplots(figsize=(5.5, 3.6))\n        ax.scatter(X_proj[:, 0], X_proj[:, 1], alpha=0.7, c=\"#38bdf8\", edgecolors=\"#0f172a\", linewidth=0.4)\n        ax.set_title(f\"PCA 2D Projection (PC1={ratios[0]*100:.1f}%, PC2={ratios[1]*100:.1f}%)\")\n        ax.set_xlabel(\"PC1\")\n        ax.set_ylabel(\"PC2\")\n        ax.grid(True, linestyle=\"--\", alpha=0.35)\n        plt.tight_layout()\n        plt.show()\n",
+  "test_code": "import numpy as np\n\nrng = np.random.default_rng(42)\nX = rng.normal(size=(80, 4))\nX[:, 1] = 2.5 * X[:, 0] + 0.1 * rng.normal(size=80)\n\ncov = covariance_matrix(X)\nassert cov.shape == (4, 4)\nassert np.allclose(cov, np.cov(X, rowvar=False))\n\nX_proj, ratios = pca_project(X, k=2)\nassert X_proj.shape == (80, 2)\nassert ratios.shape == (2,)\nassert ratios[0] > ratios[1] > 0\nassert ratios.sum() <= 1.0 + 1e-9\n# Projected PCs should be uncorrelated (near-zero off-diagonal covariance)\nproj_cov = np.cov(X_proj, rowvar=False)\nassert abs(proj_cov[0, 1]) < 1e-10\n",
+  "hints": [
+    "In `covariance_matrix`, center `Xc = X - X.mean(axis=0, keepdims=True)` and return `(Xc.T @ Xc) / (X.shape[0] - 1)`.",
+    "In `pca_project`, compute `U, S, Vt = np.linalg.svd(Xc, full_matrices=False)`. Project with `Xc @ Vt[:k].T`.",
+    "Compute explained variance ratios with `var = S ** 2; ratios = (var / var.sum())[:k]`."
+  ],
+  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef covariance_matrix(X: np.ndarray) -> np.ndarray:\n    \"\"\"Compute (D, D) sample covariance matrix of (N, D) data using centering and `@`.\"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    return (Xc.T @ Xc) / (X.shape[0] - 1)\n\n\ndef pca_project(X: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Project (N, D) data onto top-k principal components via SVD.\n\n    Returns (X_proj of shape (N, k), explained_variance_ratio of shape (k,)).\n    \"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    _U, S, Vt = np.linalg.svd(Xc, full_matrices=False)\n    X_proj = Xc @ Vt[:k].T\n    variances = S ** 2\n    ratios = (variances / variances.sum())[:k]\n    return X_proj, ratios\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(7)\n    t = rng.normal(size=(200, 1))\n    X = np.hstack([t * 3.0, t * 2.0 + rng.normal(scale=0.3, size=(200, 1)), rng.normal(scale=0.2, size=(200, 1))])\n    cov = covariance_matrix(X)\n    print(\"Covariance matrix:\\n\", cov)\n    X_proj, ratios = pca_project(X, k=2)\n    print(\"Explained variance ratios:\", np.round(ratios, 4))\n    fig, ax = plt.subplots(figsize=(5.5, 3.6))\n    ax.scatter(X_proj[:, 0], X_proj[:, 1], alpha=0.7, c=\"#38bdf8\", edgecolors=\"#0f172a\", linewidth=0.4)\n    ax.set_title(f\"PCA 2D Projection (PC1={ratios[0]*100:.1f}%, PC2={ratios[1]*100:.1f}%)\")\n    ax.set_xlabel(\"PC1\")\n    ax.set_ylabel(\"PC2\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    plt.tight_layout()\n    plt.show()\n"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "np-03-broadcasting-rules",
+  "track": "numpy-mastery",
+  "module": "broadcasting-vectorization",
+  "order": 3,
+  "estimated_minutes": 18,
+  "title": "Broadcasting Mechanics & keepdims Reductions",
+  "related_drills": [
+    "np100-022",
+    "np100-037",
+    "np100-058",
+    "np100-068"
+  ],
+  "mechanism_md": "## The Two-Rule Broadcasting Algorithm (Zero-Memory Stretching)\n\nWhen combining two arrays of shapes $A$ and $B$, NumPy aligns their dimensions from the **rightmost (trailing)** axis leftward:\n\n1. If one array has fewer axes, virtually prepend `1`s on the left.\n2. Along every axis, sizes are compatible if they are **equal** OR **one of them is `1`**.\n\nUnder the hood, NumPy **never duplicates bytes** to stretch a size-1 axis—it sets that axis's **stride to `0`**, re-reading the same memory slot across every iteration of the compiled C loop!\n\n### Why `keepdims=True` Prevents Silent Bugs\nFor a feature matrix `M` of shape `(N, D)`:\n- `M.mean(axis=1)` collapses to shape `(N,)` -> subtracting `(N,)` from `(N, D)` compares trailing `N` vs `D` (failing with `ValueError`—or worse, silently broadcasting along the *wrong* axis when `N == D`!).\n- `M.mean(axis=1, keepdims=True)` preserves shape `(N, 1)`, guaranteeing clean broadcast across all `D` columns.\n\n---\n\n### Your Task\n1. Implement `normalize_rows(matrix)` subtracting each row's mean using broadcasting (`axis=1, keepdims=True`).\n2. Implement `standardize_columns(matrix)` computing column-wise z-scores $(X - \\mu_j) / \\sigma_j$ (`axis=0, keepdims=True`) with zero Python loops.\n3. Implement `pairwise_differences(a, b)` taking 1D arrays `a` of shape `(M,)` and `b` of shape `(N,)` and returning the `(M, N)` matrix where entry `(i, j)` equals `a[i] - b[j]` using `None` / `np.newaxis` broadcasting.",
+  "predict_quiz": {
+    "prompt": "What is the resulting shape of adding arrays of shape (3, 1) and (1, 4)?",
+    "options": [
+      "(3, 4)",
+      "(3, 1)",
+      "ValueError",
+      "(4, 3)"
+    ],
+    "answer_index": 0,
+    "explanation": "Aligning from the right: axis 1 compares 1 and 4 -> 4; axis 0 compares 3 and 1 -> 3. Dimensions of size 1 stretch via stride 0 to match the other array's size along that axis, yielding (3, 4)."
+  },
+  "starter_code": "import numpy as np\n\n\ndef normalize_rows(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Subtract each row's mean from that row using broadcasting (no Python loops).\"\"\"\n    pass\n\n\ndef standardize_columns(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Z-score standardize each column: (X - col_mean) / col_std.\"\"\"\n    pass\n\n\ndef pairwise_differences(a: np.ndarray, b: np.ndarray) -> np.ndarray:\n    \"\"\"Return (len(a), len(b)) matrix with out[i, j] = a[i] - b[j] via broadcasting.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    M = np.array([[1.0, 3.0], [10.0, 20.0]])\n    print(\"Normalized rows:\\n\", normalize_rows(M))\n    print(\"Pairwise diff:\\n\", pairwise_differences(np.array([10, 20, 30]), np.array([1, 2])))\n",
+  "test_code": "import numpy as np\n\nM = np.array([[1.0, 3.0], [10.0, 20.0]])\nout = normalize_rows(M)\nassert out.shape == (2, 2)\nassert np.allclose(out, [[-1.0, 1.0], [-5.0, 5.0]])\n\nR = np.array([[2.0, 4.0, 6.0], [10.0, 20.0, 30.0]])\nR_norm = normalize_rows(R)\nassert R_norm.shape == (2, 3)\nassert np.allclose(R_norm.mean(axis=1), [0.0, 0.0])\n\nZ = standardize_columns(np.array([[10.0, 1.0], [20.0, 3.0], [30.0, 5.0]]))\nassert Z.shape == (3, 2)\nassert np.allclose(Z.mean(axis=0), [0.0, 0.0])\n# Accept either population (ddof=0) or sample (ddof=1) standard deviation\nassert np.allclose(Z.std(axis=0, ddof=0), [1.0, 1.0]) or np.allclose(Z.std(axis=0, ddof=1), [1.0, 1.0])\n\ndiff = pairwise_differences(np.array([10.0, 20.0, 30.0]), np.array([1.0, 4.0]))\nassert diff.shape == (3, 2)\nassert np.allclose(diff, [[9.0, 6.0], [19.0, 16.0], [29.0, 26.0]])\n",
+  "hints": [
+    "In `normalize_rows`, compute `matrix.mean(axis=1, keepdims=True)` (shape `(N, 1)`) and subtract it from `matrix`.",
+    "In `standardize_columns`, compute `mu = matrix.mean(axis=0, keepdims=True)` and `sigma = matrix.std(axis=0, keepdims=True)` then return `(matrix - mu) / sigma`.",
+    "In `pairwise_differences`, reshape `a[:, np.newaxis]` to `(M, 1)` and `b[np.newaxis, :]` to `(1, N)` and subtract: `a[:, None] - b[None, :]`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef normalize_rows(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Subtract each row's mean from that row using broadcasting (no Python loops).\"\"\"\n    return matrix - matrix.mean(axis=1, keepdims=True)\n\n\ndef standardize_columns(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"Z-score standardize each column: (X - col_mean) / col_std.\"\"\"\n    mu = matrix.mean(axis=0, keepdims=True)\n    sigma = matrix.std(axis=0, keepdims=True)\n    return (matrix - mu) / sigma\n\n\ndef pairwise_differences(a: np.ndarray, b: np.ndarray) -> np.ndarray:\n    \"\"\"Return (len(a), len(b)) matrix with out[i, j] = a[i] - b[j] via broadcasting.\"\"\"\n    return a[:, np.newaxis] - b[np.newaxis, :]\n\n\nif __name__ == \"__main__\":\n    M = np.array([[1.0, 3.0], [10.0, 20.0]])\n    print(\"Normalized rows:\\n\", normalize_rows(M))\n    print(\"Pairwise diff:\\n\", pairwise_differences(np.array([10, 20, 30]), np.array([1, 2])))\n"
+}

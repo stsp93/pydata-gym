@@ -1,0 +1,34 @@
+{
+  "id": "np-08-multidim-tensors-axes",
+  "track": "numpy-mastery",
+  "module": "stats-tensors-ml",
+  "order": 8,
+  "estimated_minutes": 20,
+  "title": "Multi-Dimensional Tensors: transpose, Axes & einsum",
+  "related_drills": [
+    "np100-012",
+    "np100-059",
+    "np100-071",
+    "np100-072"
+  ],
+  "mechanism_md": "## Navigating 3D & 4D Tensors (Images, Batches & Sequences)\n\nDeep learning pipelines constantly manipulate 3D/4D tensors:\n- **Images (NHWC vs. NCHW)**: NumPy/Matplotlib store batches as `(N, H, W, C)` (channels-last), while PyTorch convolutions require `(N, C, H, W)` (channels-first)!\n- **Time Sequences**: `(batch, timesteps, features)`.\n\n### Zero-Copy Axis Permutation & `np.einsum`\n- **`arr.transpose(0, 3, 1, 2)`**: permutes axes purely by reordering `shape` and `strides` (**zero-copy view!**).\n- **Ellipsis (`...`) indexing**: `batch[..., 0]` expands `...` to as many full `:` slices as needed to reach the last axis (equivalent to `batch[:, :, :, 0]` on 4D NHWC arrays).\n- **Multi-axis reductions**: `imgs.mean(axis=(0, 1, 2))` reduces over batch, height, and width simultaneously, leaving per-channel means of shape `(C,)`.\n- **`np.einsum('bij,bjk->bik', A, B)`**: Einstein summation notation expresses batched matrix multiplication, traces, and dot products with explicit axis names—making tensor shape bugs almost impossible!\n\n---\n\n### Your Task\n1. Implement `nhwc_to_nchw(images)` converting a 4D `(N, H, W, C)` batch to `(N, C, H, W)` as a zero-copy view using `.transpose(...)`.\n2. Implement `channel_means(images_nhwc)` computing the mean pixel intensity for each channel across all images and spatial pixels (returning shape `(C,)`).\n3. Implement `batched_matmul(A, B)` multiplying batched matrices of shapes `(B, M, K)` and `(B, K, N)` into `(B, M, N)` using `np.einsum` (or `@`).",
+  "predict_quiz": {
+    "prompt": "Given a 4D image batch `imgs` of shape `(16, 64, 64, 3)` (N, H, W, C), what is the shape of `imgs.transpose(0, 3, 1, 2)` and does it copy memory?",
+    "options": [
+      "(16, 3, 64, 64) and allocates a full copy",
+      "(16, 3, 64, 64) and returns a zero-copy view (only strides are reordered)",
+      "(3, 16, 64, 64) and returns a view",
+      "ValueError because transpose only works on 2D matrices"
+    ],
+    "answer_index": 1,
+    "explanation": "`.transpose(0, 3, 1, 2)` places axis 3 (C=3) into position 1, producing shape `(16, 3, 64, 64)`. Because it only permutes the `shape` and `strides` tuples, it shares the exact same byte buffer with zero copying."
+  },
+  "starter_code": "import numpy as np\n\n\ndef nhwc_to_nchw(images: np.ndarray) -> np.ndarray:\n    \"\"\"Convert (N, H, W, C) image batch to (N, C, H, W) without copying bytes.\"\"\"\n    pass\n\n\ndef channel_means(images_nhwc: np.ndarray) -> np.ndarray:\n    \"\"\"Compute mean intensity per channel across (N, H, W), returning shape (C,).\"\"\"\n    pass\n\n\ndef batched_matmul(A: np.ndarray, B: np.ndarray) -> np.ndarray:\n    \"\"\"Multiply batched matrices (B, M, K) x (B, K, N) -> (B, M, N) using np.einsum.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    batch = np.zeros((4, 8, 8, 3), dtype=np.float32)\n    batch[..., 0] = 1.0\n    batch[..., 1] = 2.0\n    batch[..., 2] = 3.0\n    nchw = nhwc_to_nchw(batch)\n    if nchw is not None:\n        print(\"NCHW shape:\", nchw.shape, \"Shares memory:\", np.shares_memory(batch, nchw))\n    print(\"Channel means:\", channel_means(batch))\n",
+  "test_code": "import numpy as np\n\nimgs = np.zeros((5, 4, 6, 3), dtype=np.float32)\nimgs[..., 0] = 10.0\nimgs[..., 1] = 20.0\nimgs[..., 2] = 30.0\n\nnchw = nhwc_to_nchw(imgs)\nassert nchw.shape == (5, 3, 4, 6)\nassert np.shares_memory(imgs, nchw)\nassert np.all(nchw[:, 1, :, :] == 20.0)\n\nmeans = channel_means(imgs)\nassert means.shape == (3,)\nassert np.allclose(means, [10.0, 20.0, 30.0])\n\nrng = np.random.default_rng(1)\nA = rng.normal(size=(7, 3, 4))\nB = rng.normal(size=(7, 4, 2))\nout = batched_matmul(A, B)\nassert out.shape == (7, 3, 2)\nfor b in range(7):\n    assert np.allclose(out[b], A[b] @ B[b])\n",
+  "hints": [
+    "In `nhwc_to_nchw`, return `images.transpose(0, 3, 1, 2)`.",
+    "In `channel_means`, pass a tuple of axes: `images_nhwc.mean(axis=(0, 1, 2))`.",
+    "In `batched_matmul`, return `np.einsum('bmk,bkn->bmn', A, B)`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef nhwc_to_nchw(images: np.ndarray) -> np.ndarray:\n    \"\"\"Convert (N, H, W, C) image batch to (N, C, H, W) without copying bytes.\"\"\"\n    return images.transpose(0, 3, 1, 2)\n\n\ndef channel_means(images_nhwc: np.ndarray) -> np.ndarray:\n    \"\"\"Compute mean intensity per channel across (N, H, W), returning shape (C,).\"\"\"\n    return images_nhwc.mean(axis=(0, 1, 2))\n\n\ndef batched_matmul(A: np.ndarray, B: np.ndarray) -> np.ndarray:\n    \"\"\"Multiply batched matrices (B, M, K) x (B, K, N) -> (B, M, N) using np.einsum.\"\"\"\n    return np.einsum(\"bmk,bkn->bmn\", A, B)\n\n\nif __name__ == \"__main__\":\n    batch = np.zeros((4, 8, 8, 3), dtype=np.float32)\n    batch[..., 0] = 1.0\n    batch[..., 1] = 2.0\n    batch[..., 2] = 3.0\n    nchw = nhwc_to_nchw(batch)\n    print(\"NCHW shape:\", nchw.shape, \"Shares memory:\", np.shares_memory(batch, nchw))\n    print(\"Channel means:\", channel_means(batch))\n"
+}
