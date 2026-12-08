@@ -1,0 +1,39 @@
+{
+  "id": "pd-07-merging-joining-tables",
+  "track": "pandas-mastery",
+  "module": "joins-reshaping-eda",
+  "order": 7,
+  "estimated_minutes": 18,
+  "title": "Relational Joins (pd.merge), Cardinality Guards & pd.concat",
+  "from_other_langs": [
+    {
+      "concept": "SQL JOIN",
+      "other_lang": "`SELECT * FROM orders LEFT JOIN customers ON orders.cid = customers.id`",
+      "python": "`pd.merge(orders, customers, left_on='cid', right_on='id', how='left', validate='many_to_one')`",
+      "note": "`validate=` throws an error if unexpected duplicate keys would silently explode row counts!"
+    }
+  ],
+  "related_drills": [
+    "pd-015",
+    "pd-016"
+  ],
+  "mechanism_md": "## Merging DataFrames Safely Without Row Explosion\n\nReal analytics tables are normalized across multiple files (`customers`, `orders`, `products`). `pd.merge()` implements hash-based SQL joins in Cython:\n\n- **`how='inner'`**: keeps only keys matching in **both** tables.\n- **`how='left'`**: preserves **every** left row, filling unmatched right columns with `NaN`.\n- **`how='outer'`**: union of all keys from both sides.\n- **`validate='many_to_one'`** (or `'one_to_one'`): **critical production safeguard!** If a lookup table accidentally contains duplicate IDs, a naive merge silently duplicates order rows and inflates revenue totals. `validate=` catches it immediately!\n\n---\n\n### Your Task (Customers & Orders Relational Join)\n1. Implement `enrich_orders_with_customers(orders, customers)` performing a `left` join of `orders` (`customer_id`) onto `customers` (`id`) with `validate='many_to_one'`, dropping the redundant `\"id\"` column if present, and filling missing customer names with `\"Guest\"`.\n2. Implement `total_spend_per_customer(customers, orders)` returning a DataFrame with columns `[\"id\", \"name\", \"total_spend\"]` including **all** customers (even those with zero orders -> `total_spend == 0.0`), sorted by `total_spend` descending then `id` ascending.",
+  "predict_quiz": {
+    "prompt": "Table `orders` has 100 rows and `customers` accidentally has 2 duplicate rows for `customer_id = 7` (who placed 10 orders). What happens if you call `pd.merge(orders, customers, on='customer_id', how='left')` without `validate=`?",
+    "options": [
+      "Pandas automatically deduplicates `customers` and returns 100 rows",
+      "Pandas performs a Cartesian product on `customer_id = 7`, silently inflating the output to 110 rows!",
+      "Pandas raises `MergeError` by default",
+      "Pandas drops all rows for `customer_id = 7`"
+    ],
+    "answer_index": 1,
+    "explanation": "Without `validate='many_to_one'`, a duplicate key on the right side silently multiplies every matching left row (`10 x 2 = 20` instead of `10`), quietly corrupting sums and model labels."
+  },
+  "starter_code": "import pandas as pd\n\n\ndef enrich_orders_with_customers(orders: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Left-join orders(customer_id) with customers(id), validate many_to_one, fill missing name='Guest'.\"\"\"\n    pass\n\n\ndef total_spend_per_customer(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return ['id', 'name', 'total_spend'] for all customers (0.0 if no orders), sorted desc by spend.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    customers = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"Alice\", \"Bob\", \"Charlie\"]})\n    orders = pd.DataFrame({\"order_id\": [10, 11, 12], \"customer_id\": [1, 1, 99], \"amount\": [50.0, 75.0, 20.0]})\n    print(\"Enriched:\\n\", enrich_orders_with_customers(orders, customers))\n    print(\"\\nSpend:\\n\", total_spend_per_customer(customers, orders))\n",
+  "test_code": "import numpy as np\nimport pandas as pd\n\ncustomers = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"Alice\", \"Bob\", \"Charlie\"]})\norders = pd.DataFrame({\n    \"order_id\": [101, 102, 103, 104],\n    \"customer_id\": [2, 1, 2, 99],\n    \"amount\": [120.0, 80.0, 30.0, 45.0],\n})\n\nenriched = enrich_orders_with_customers(orders, customers)\nassert len(enriched) == 4\nassert list(enriched[\"name\"]) == [\"Bob\", \"Alice\", \"Bob\", \"Guest\"]\nassert \"id\" not in enriched.columns\n\n# Duplicate customer IDs must be rejected by validate='many_to_one'\ndup_cust = pd.concat([customers, pd.DataFrame({\"id\": [1], \"name\": [\"Dup\"]})], ignore_index=True)\nraised = False\ntry:\n    enrich_orders_with_customers(orders, dup_cust)\nexcept pd.errors.MergeError:\n    raised = True\nassert raised is True\n\nspend = total_spend_per_customer(customers, orders)\nassert list(spend.columns) == [\"id\", \"name\", \"total_spend\"]\nassert list(spend[\"name\"]) == [\"Bob\", \"Alice\", \"Charlie\"]\nassert np.allclose(spend[\"total_spend\"], [150.0, 80.0, 0.0])\n",
+  "hints": [
+    "In `enrich_orders_with_customers`, call `merged = pd.merge(orders, customers, left_on='customer_id', right_on='id', how='left', validate='many_to_one').drop(columns=['id'])`, then `merged['name'] = merged['name'].fillna('Guest')`.",
+    "In `total_spend_per_customer`, first aggregate `spend = orders.groupby('customer_id', as_index=False)['amount'].sum().rename(columns={'amount': 'total_spend'})`, then left-merge onto `customers`, `.fillna({'total_spend': 0.0})`, and sort by `['total_spend', 'id']` with `ascending=[False, True]`."
+  ],
+  "solution_code": "import pandas as pd\n\n\ndef enrich_orders_with_customers(orders: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Left-join orders(customer_id) with customers(id), validate many_to_one, fill missing name='Guest'.\"\"\"\n    merged = pd.merge(\n        orders,\n        customers,\n        left_on=\"customer_id\",\n        right_on=\"id\",\n        how=\"left\",\n        validate=\"many_to_one\",\n    ).drop(columns=[\"id\"])\n    merged[\"name\"] = merged[\"name\"].fillna(\"Guest\")\n    return merged\n\n\ndef total_spend_per_customer(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return ['id', 'name', 'total_spend'] for all customers (0.0 if no orders), sorted desc by spend.\"\"\"\n    agg = (\n        orders.groupby(\"customer_id\", as_index=False)[\"amount\"]\n        .sum()\n        .rename(columns={\"amount\": \"total_spend\"})\n    )\n    merged = pd.merge(\n        customers[[\"id\", \"name\"]],\n        agg,\n        left_on=\"id\",\n        right_on=\"customer_id\",\n        how=\"left\",\n    ).drop(columns=[\"customer_id\"])\n    merged[\"total_spend\"] = merged[\"total_spend\"].fillna(0.0).astype(float)\n    return merged.sort_values([\"total_spend\", \"id\"], ascending=[False, True]).reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    customers = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"Alice\", \"Bob\", \"Charlie\"]})\n    orders = pd.DataFrame({\"order_id\": [10, 11, 12], \"customer_id\": [1, 1, 99], \"amount\": [50.0, 75.0, 20.0]})\n    print(\"Enriched:\\n\", enrich_orders_with_customers(orders, customers))\n    print(\"\\nSpend:\\n\", total_spend_per_customer(customers, orders))\n"
+}

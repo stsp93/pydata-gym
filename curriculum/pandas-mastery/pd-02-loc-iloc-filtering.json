@@ -1,0 +1,36 @@
+{
+  "id": "pd-02-loc-iloc-filtering",
+  "track": "pandas-mastery",
+  "module": "dataframes-cleaning",
+  "order": 2,
+  "estimated_minutes": 18,
+  "title": "Filtering, .loc vs. .iloc, Compound Masks & np.where",
+  "from_other_langs": [
+    {
+      "concept": "SQL WHERE clause",
+      "other_lang": "`WHERE species = 'Gentoo' AND mass > 5000`",
+      "python": "`df.loc[(df['species'] == 'Gentoo') & (df['body_mass_g'] > 5000)]`",
+      "note": "Parentheses are mandatory around each clause because `&` binds tighter than `==`!"
+    }
+  ],
+  "mechanism_md": "## `.loc` (Label) vs. `.iloc` (Position) & Safe Feature Derivation\n\nPandas separates **label-based** from **integer-position** indexing explicitly:\n\n- **`.loc[row_mask_or_labels, col_names]`**: selects by **index/column labels** (and slices are **inclusive** of the endpoint: `df.loc[0:3]` returns 4 rows!).\n- **`.iloc[row_positions, col_positions]`**: selects by **0-based integer positions** (slices are **exclusive**, like Python/NumPy: `df.iloc[0:3]` returns 3 rows!).\n\n### Compound Boolean Masks & Avoiding Chained Assignment\n- Always combine Series boolean masks with bitwise `&` (AND), `|` (OR), `~` (NOT) and wrap every condition in parentheses.\n- To avoid silent chained-assignment bugs (`df[mask]['col'] = x`), either `.copy()` a filtered subset before mutating it or write directly via `df.loc[mask, 'col'] = x`.\n- Use `np.where(cond, val_true, val_false)` for fast vectorized conditional feature columns.\n\n---\n\n### Your Task\n1. Implement `filter_heavy_island_penguins(df, island, min_mass_g)` returning a fresh `.copy()` of rows matching `island` AND `body_mass_g >= min_mass_g`, selecting only columns `[\"species\", \"island\", \"flipper_length_mm\", \"body_mass_g\"]` via `.loc`.\n2. Implement `add_size_tier(df)` returning a copy of `df` with a new column `\"size_tier\"` set to `\"large\"` when `body_mass_g >= 4500` else `\"standard\"` (using `np.where`) and a derived ratio `\"bill_ratio\" = df[\"bill_length_mm\"] / df[\"bill_depth_mm\"]`.",
+  "predict_quiz": {
+    "prompt": "On a DataFrame `df` with default RangeIndex `0, 1, 2, 3, 4`, how many rows do `df.loc[0:2]` and `df.iloc[0:2]` return?",
+    "options": [
+      "Both return 2 rows",
+      "Both return 3 rows",
+      "`df.loc[0:2]` returns 3 rows (inclusive); `df.iloc[0:2]` returns 2 rows (exclusive)",
+      "`df.loc[0:2]` returns 2 rows; `df.iloc[0:2]` returns 3 rows"
+    ],
+    "answer_index": 2,
+    "explanation": "`.loc` slices by label and includes BOTH endpoints (`0, 1, 2` -> 3 rows). `.iloc` slices by integer position like standard Python (`0, 1` -> 2 rows)."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef filter_heavy_island_penguins(df: pd.DataFrame, island: str, min_mass_g: float) -> pd.DataFrame:\n    \"\"\"Filter rows on `island` with body_mass_g >= min_mass_g and select 4 key columns.\"\"\"\n    pass\n\n\ndef add_size_tier(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy of df with 'size_tier' ('large' if >=4500g else 'standard') and 'bill_ratio'.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    heavy = filter_heavy_island_penguins(df, \"Biscoe\", 5500)\n    print(f\"Heavy Biscoe penguins: {len(heavy)}\")\n    print(add_size_tier(df)[[\"species\", \"body_mass_g\", \"size_tier\", \"bill_ratio\"]].head())\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\ndf = pd.read_csv(_PENGUINS_CSV)\nsub = filter_heavy_island_penguins(df, \"Biscoe\", 5500)\nassert list(sub.columns) == [\"species\", \"island\", \"flipper_length_mm\", \"body_mass_g\"]\nassert len(sub) > 20\nassert (sub[\"island\"] == \"Biscoe\").all()\nassert (sub[\"body_mass_g\"] >= 5500).all()\n\nenriched = add_size_tier(df)\nassert \"size_tier\" not in df.columns  # Must not mutate original df\nassert \"size_tier\" in enriched.columns and \"bill_ratio\" in enriched.columns\nassert set(enriched[\"size_tier\"].unique()) == {\"large\", \"standard\"}\ncheck_row = enriched.dropna(subset=[\"bill_length_mm\", \"bill_depth_mm\", \"body_mass_g\"]).iloc[0]\nassert np.isclose(check_row[\"bill_ratio\"], check_row[\"bill_length_mm\"] / check_row[\"bill_depth_mm\"])\nassert check_row[\"size_tier\"] == (\"large\" if check_row[\"body_mass_g\"] >= 4500 else \"standard\")\n",
+  "hints": [
+    "Build the compound mask with parentheses: `mask = (df['island'] == island) & (df['body_mass_g'] >= min_mass_g)`.",
+    "Select columns safely in one `.loc` call: `return df.loc[mask, ['species', 'island', 'flipper_length_mm', 'body_mass_g']].copy()`.",
+    "In `add_size_tier`, start with `out = df.copy()`, then set `out['size_tier'] = np.where(out['body_mass_g'] >= 4500, 'large', 'standard')` and `out['bill_ratio'] = out['bill_length_mm'] / out['bill_depth_mm']`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef filter_heavy_island_penguins(df: pd.DataFrame, island: str, min_mass_g: float) -> pd.DataFrame:\n    \"\"\"Filter rows on `island` with body_mass_g >= min_mass_g and select 4 key columns.\"\"\"\n    mask = (df[\"island\"] == island) & (df[\"body_mass_g\"] >= min_mass_g)\n    cols = [\"species\", \"island\", \"flipper_length_mm\", \"body_mass_g\"]\n    return df.loc[mask, cols].copy()\n\n\ndef add_size_tier(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy of df with 'size_tier' ('large' if >=4500g else 'standard') and 'bill_ratio'.\"\"\"\n    out = df.copy()\n    out[\"size_tier\"] = np.where(out[\"body_mass_g\"] >= 4500, \"large\", \"standard\")\n    out[\"bill_ratio\"] = out[\"bill_length_mm\"] / out[\"bill_depth_mm\"]\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    heavy = filter_heavy_island_penguins(df, \"Biscoe\", 5500)\n    print(f\"Heavy Biscoe penguins: {len(heavy)}\")\n    print(add_size_tier(df)[[\"species\", \"body_mass_g\", \"size_tier\", \"bill_ratio\"]].head())\n"
+}

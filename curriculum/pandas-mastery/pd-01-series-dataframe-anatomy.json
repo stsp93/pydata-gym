@@ -1,0 +1,36 @@
+{
+  "id": "pd-01-series-dataframe-anatomy",
+  "track": "pandas-mastery",
+  "module": "dataframes-cleaning",
+  "order": 1,
+  "estimated_minutes": 16,
+  "title": "Series, DataFrames, Index Alignment & Inspection",
+  "from_other_langs": [
+    {
+      "concept": "Tabular Data",
+      "other_lang": "SQL Table / List<Struct> (row-oriented)",
+      "python": "`pd.DataFrame` (column-oriented NumPy-backed Series)",
+      "note": "Column arithmetic is vectorized; row-by-row `.iterrows()` is an anti-pattern."
+    }
+  ],
+  "mechanism_md": "## Columnar Storage & Automatic Index Alignment\n\nA Pandas `DataFrame` is a dictionary-like container of typed, contiguous **`Series`** columns sharing a single row **`Index`**:\n\n1. **Columnar memory**: Each column stores a homogeneous array (`float64`, `int64`, `str`/`object`, `category`), making column-wide vector arithmetic (`df[\"body_mass_kg\"] = df[\"body_mass_g\"] / 1000.0`) run in compiled kernels.\n2. **Label alignment**: Adding two `Series` (`s1 + s2`) aligns elements by **index label**, NOT position—propagating `NaN` wherever labels do not match.\n3. **Fast EDA inspection**: `df.shape`, `df.columns`, `df.dtypes`, `df.isna().sum()`, and `df.describe()` let you audit a dataset in milliseconds before writing any model code.\n\n---\n\n### Your Task (Using Real `penguins_data.csv`)\n1. Implement `audit_dataframe(df)` returning a dictionary:\n   - `\"n_rows\"`: integer row count\n   - `\"n_cols\"`: integer column count\n   - `\"numeric_cols\"`: alphabetically sorted list of numeric column names\n   - `\"missing_counts\"`: dict `{col: int(count)}` containing **only** columns with `> 0` missing values.\n2. Implement `align_and_sum(s1, s2)` adding two `Series` by index label while treating unmatched labels as `0.0` (so a label present in only one `Series` keeps its value instead of turning into `NaN` or `0.0`).",
+  "predict_quiz": {
+    "prompt": "Given `s1 = pd.Series([10, 20], index=['a', 'b'])` and `s2 = pd.Series([1, 2], index=['b', 'c'])`, what does `s1 + s2` produce?",
+    "options": [
+      "Series([11, 22]) aligned by position",
+      "KeyError because index labels differ",
+      "a: NaN, b: 21.0, c: NaN (aligned by index label)",
+      "a: 10.0, b: 21.0, c: 2.0"
+    ],
+    "answer_index": 2,
+    "explanation": "Binary operators (`+`, `-`, `*`) align by index label first. Only `'b'` exists in both (`20 + 1 = 21.0`); unmatched labels `'a'` and `'c'` become `NaN`. Use `s1.add(s2, fill_value=0.0)` to treat missing labels as 0."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame) -> dict:\n    \"\"\"Return n_rows, n_cols, sorted numeric_cols, and missing_counts (>0 only).\"\"\"\n    pass\n\n\ndef align_and_sum(s1: pd.Series, s2: pd.Series) -> pd.Series:\n    \"\"\"Add two Series by index label, treating missing labels as 0.0.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Audit:\", audit_dataframe(df))\n    s1 = pd.Series([10.0, 20.0], index=[\"a\", \"b\"])\n    s2 = pd.Series([1.0, 2.0], index=[\"b\", \"c\"])\n    print(\"Aligned sum:\\n\", align_and_sum(s1, s2))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\ndf = pd.read_csv(_PENGUINS_CSV)\naudit = audit_dataframe(df)\nassert audit[\"n_rows\"] == 344\nassert audit[\"n_cols\"] == 10\nassert audit[\"numeric_cols\"] == sorted([\n    \"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\", \"flipper_length_inch\"\n])\nassert audit[\"missing_counts\"] == {\n    \"bill_length_mm\": 2,\n    \"bill_depth_mm\": 2,\n    \"flipper_length_mm\": 2,\n    \"body_mass_g\": 2,\n    \"sex\": 11,\n    \"flipper_length_inch\": 2,\n}\n\ns1 = pd.Series([10.0, 20.0], index=[\"a\", \"b\"])\ns2 = pd.Series([1.0, 2.0], index=[\"b\", \"c\"])\nout = align_and_sum(s1, s2)\nassert out[\"a\"] == 10.0 and out[\"b\"] == 21.0 and out[\"c\"] == 2.0\n",
+  "hints": [
+    "Be careful with `(s1 + s2).fillna(0.0)`: adding first turns unmatched labels into `NaN`, wiping out their original value before `.fillna(0.0)` replaces them with `0.0`! You want missing labels to be substituted *before* addition.",
+    "Use `df.select_dtypes(include='number')` to select numeric columns, `df.isna().sum()` to count missing values per column, and `Series.add(..., fill_value=...)` for label-aligned addition.",
+    "Patterns: `sorted(df.select_dtypes(include='number').columns.tolist())`, `{col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0}`, and `s1.add(s2, fill_value=0.0)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame) -> dict:\n    \"\"\"Return n_rows, n_cols, sorted numeric_cols, and missing_counts (>0 only).\"\"\"\n    missing = {col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0}\n    return {\n        \"n_rows\": int(df.shape[0]),\n        \"n_cols\": int(df.shape[1]),\n        \"numeric_cols\": sorted(df.select_dtypes(include=\"number\").columns.tolist()),\n        \"missing_counts\": missing,\n    }\n\n\ndef align_and_sum(s1: pd.Series, s2: pd.Series) -> pd.Series:\n    \"\"\"Add two Series by index label, treating missing labels as 0.0.\"\"\"\n    return s1.add(s2, fill_value=0.0)\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Audit:\", audit_dataframe(df))\n    s1 = pd.Series([10.0, 20.0], index=[\"a\", \"b\"])\n    s2 = pd.Series([1.0, 2.0], index=[\"b\", \"c\"])\n    print(\"Aligned sum:\\n\", align_and_sum(s1, s2))\n"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "pd-08-pivoting-melting-reshaping",
+  "track": "pandas-mastery",
+  "module": "joins-reshaping-eda",
+  "order": 8,
+  "estimated_minutes": 18,
+  "title": "Reshaping Wide ↔ Long Tables: pivot_table & melt",
+  "related_drills": [
+    "pd-017",
+    "pd-018"
+  ],
+  "mechanism_md": "## Tidy Data Reshaping: Long (`melt`) ↔ Wide (`pivot_table`)\n\nTwo table shapes appear constantly in data science:\n- **Long (tidy) format**: one observation per row (ideal for `groupby`, plotting libraries, and ML feature pipelines).\n- **Wide (matrix) format**: categories spread across columns (ideal for human-readable cross-tabulations, heatmaps, and user-item matrices).\n\n### The Two Inverse Operations\n1. **`pd.pivot_table(df, index=..., columns=..., values=..., aggfunc='mean', fill_value=0.0)`**: Long -> Wide with aggregation.\n2. **`pd.melt(df, id_vars=[...], var_name=..., value_name=...)`**: Wide -> Long unpivoting column headers into values.\n\n---\n\n### Your Task\n1. Implement `species_island_mass_matrix(penguins_df)` returning a `pivot_table` with `index='species'`, `columns='island'`, `values='body_mass_g'`, `aggfunc='mean'`, and `fill_value=0.0` (rounded to 1 decimal place).\n2. Implement `unpivot_quarterly_metrics(wide_df)` taking a wide table with columns `['sensor', 'Q1', 'Q2', 'Q3', 'Q4']` and melting it into tidy long format with columns `['sensor', 'quarter', 'value']`, dropping rows where `value` is `NaN` and resetting the index.",
+  "predict_quiz": {
+    "prompt": "A wide DataFrame has 5 rows and columns `['sensor', 'Q1', 'Q2', 'Q3', 'Q4']` (no NaNs). How many rows does `pd.melt(df, id_vars=['sensor'], var_name='quarter', value_name='value')` produce?",
+    "options": [
+      "5",
+      "4",
+      "20 (5 sensors x 4 quarter columns)",
+      "25"
+    ],
+    "answer_index": 2,
+    "explanation": "`melt` keeps `id_vars` repeated and stacks the 4 value columns (`Q1..Q4`) vertically, turning `(5, 5)` into `5 * 4 = 20` tidy rows of `['sensor', 'quarter', 'value']`."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef species_island_mass_matrix(penguins_df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Build species x island mean body_mass_g pivot table (fill_value=0.0, rounded to 1 decimal).\"\"\"\n    pass\n\n\ndef unpivot_quarterly_metrics(wide_df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Melt ['sensor', 'Q1'..'Q4'] into tidy ['sensor', 'quarter', 'value'], dropping NaN values.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Species x Island mean mass (g):\\n\", species_island_mass_matrix(df))\n    wide = pd.DataFrame([\n        {\"sensor\": \"lidar\", \"Q1\": 99.1, \"Q2\": 98.8, \"Q3\": np.nan, \"Q4\": 99.5},\n        {\"sensor\": \"imu\", \"Q1\": 97.0, \"Q2\": 97.5, \"Q3\": 98.1, \"Q4\": 98.4},\n    ])\n    print(\"\\nMelted:\\n\", unpivot_quarterly_metrics(wide))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\npenguins = pd.read_csv(_PENGUINS_CSV)\nmat = species_island_mass_matrix(penguins)\nassert list(mat.index) == [\"Adelie\", \"Chinstrap\", \"Gentoo\"]\nassert set(mat.columns) == {\"Biscoe\", \"Dream\", \"Torgersen\"}\nassert mat.loc[\"Gentoo\", \"Dream\"] == 0.0  # Gentoo only lives on Biscoe\nassert mat.loc[\"Gentoo\", \"Biscoe\"] > 5000.0\n\nwide = pd.DataFrame([\n    {\"sensor\": \"lidar\", \"Q1\": 99.1, \"Q2\": 98.8, \"Q3\": np.nan, \"Q4\": 99.5},\n    {\"sensor\": \"imu\", \"Q1\": 97.0, \"Q2\": 97.5, \"Q3\": 98.1, \"Q4\": 98.4},\n])\ntidy = unpivot_quarterly_metrics(wide)\nassert list(tidy.columns) == [\"sensor\", \"quarter\", \"value\"]\nassert len(tidy) == 7  # 8 minus 1 NaN\nassert int(tidy[\"value\"].isna().sum()) == 0\nassert list(tidy.index) == list(range(7))\n",
+  "hints": [
+    "In `species_island_mass_matrix`, use `pd.pivot_table(penguins_df, index='species', columns='island', values='body_mass_g', aggfunc='mean', fill_value=0.0).round(1)`.",
+    "In `unpivot_quarterly_metrics`, call `pd.melt(wide_df, id_vars=['sensor'], var_name='quarter', value_name='value').dropna(subset=['value']).reset_index(drop=True)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef species_island_mass_matrix(penguins_df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Build species x island mean body_mass_g pivot table (fill_value=0.0, rounded to 1 decimal).\"\"\"\n    return pd.pivot_table(\n        penguins_df,\n        index=\"species\",\n        columns=\"island\",\n        values=\"body_mass_g\",\n        aggfunc=\"mean\",\n        fill_value=0.0,\n    ).round(1)\n\n\ndef unpivot_quarterly_metrics(wide_df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Melt ['sensor', 'Q1'..'Q4'] into tidy ['sensor', 'quarter', 'value'], dropping NaN values.\"\"\"\n    return (\n        pd.melt(wide_df, id_vars=[\"sensor\"], var_name=\"quarter\", value_name=\"value\")\n        .dropna(subset=[\"value\"])\n        .reset_index(drop=True)\n    )\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Species x Island mean mass (g):\\n\", species_island_mass_matrix(df))\n    wide = pd.DataFrame([\n        {\"sensor\": \"lidar\", \"Q1\": 99.1, \"Q2\": 98.8, \"Q3\": np.nan, \"Q4\": 99.5},\n        {\"sensor\": \"imu\", \"Q1\": 97.0, \"Q2\": 97.5, \"Q3\": 98.1, \"Q4\": 98.4},\n    ])\n    print(\"\\nMelted:\\n\", unpivot_quarterly_metrics(wide))\n"
+}

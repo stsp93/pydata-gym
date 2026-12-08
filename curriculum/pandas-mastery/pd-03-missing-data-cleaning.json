@@ -1,0 +1,28 @@
+{
+  "id": "pd-03-missing-data-cleaning",
+  "track": "pandas-mastery",
+  "module": "dataframes-cleaning",
+  "order": 3,
+  "estimated_minutes": 18,
+  "title": "Handling Missing Data (NaN) & Group-Aware Imputation",
+  "mechanism_md": "## Missing Values (`NaN`) Under the Hood\n\nIn IEEE 754 floating-point math, `np.nan == np.nan` is **`False`**—which is why `df[df['sex'] == np.nan]` always returns zero rows! Always detect missing entries via `df.isna()` / `df.notna()`.\n\n### Choosing a Cleaning Strategy\n1. **Drop (`dropna`)**: fine when missingness is tiny and random, or when the target label itself is missing.\n2. **Global Imputation (`fillna(median)` / `fillna(mode)`)**: fast, preserves sample count, median resists outliers better than mean.\n3. **Group-Aware Imputation (`groupby(...).transform('median')`)**: far more accurate when subpopulations differ sharply! In `penguins_data.csv`, a Gentoo penguin averages ~5,076g while an Adelie averages ~3,701g—imputing a missing Gentoo weight with the *species* median avoids huge distortion!\n\n`.transform('median')` computes per-group medians and broadcasts them back to match the **exact original row index**, plugging straight into `.fillna(...)`.\n\n---\n\n### Your Task\nImplement `clean_penguins_dataset(df)` on `penguins_data.csv` (returning a cleaned copy without mutating `df`):\n1. For every numeric column (`df.select_dtypes(include='number').columns`), fill missing values with that column's **per-`species` median** using `groupby('species')[col].transform('median')`.\n2. For categorical column `\"sex\"`, fill missing values with the string `\"Unknown\"`.\n3. Verify no missing values remain anywhere in the returned DataFrame.",
+  "predict_quiz": {
+    "prompt": "Why does `df.groupby('species')['body_mass_g'].transform('median')` return a Series of length 344 instead of length 3 (the number of species)?",
+    "options": [
+      "It is a bug; `.transform()` ignores `groupby`",
+      "`.transform()` broadcasts each group's summary value back onto every original row index so it aligns 1-to-1 with `df`",
+      "It drops all duplicate species rows",
+      "It computes a cumulative median"
+    ],
+    "answer_index": 1,
+    "explanation": "Unlike `.agg()` (which collapses each group to 1 row), `.transform()` always preserves the input index length by mapping each group's scalar result back onto its member rows—making it ideal for group-wise `.fillna()` and group-wise normalization."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef clean_penguins_dataset(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Impute numeric NaNs with per-species median and missing 'sex' with 'Unknown'.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    raw = pd.read_csv(PENGUINS_CSV)\n    print(\"Missing before:\", int(raw.isna().sum().sum()))\n    cleaned = clean_penguins_dataset(raw)\n    if cleaned is not None:\n        print(\"Missing after: \", int(cleaned.isna().sum().sum()))\n        print(cleaned.loc[raw[\"body_mass_g\"].isna(), [\"species\", \"body_mass_g\", \"sex\"]])\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\nraw = pd.read_csv(_PENGUINS_CSV)\nclean = clean_penguins_dataset(raw)\nassert raw.isna().sum().sum() > 0  # Original untouched\nassert clean.shape == raw.shape\nassert int(clean.isna().sum().sum()) == 0\n\n# Check that rows with missing body_mass_g received their OWN species median\nmissing_idx = raw.index[raw[\"body_mass_g\"].isna()]\nfor idx in missing_idx:\n    sp = raw.loc[idx, \"species\"]\n    expected_median = raw.loc[raw[\"species\"] == sp, \"body_mass_g\"].median()\n    assert np.isclose(clean.loc[idx, \"body_mass_g\"], expected_median)\n\nmissing_sex_idx = raw.index[raw[\"sex\"].isna()]\nassert (clean.loc[missing_sex_idx, \"sex\"] == \"Unknown\").all()\n",
+  "hints": [
+    "Start with `out = df.copy()` and iterate `for col in out.select_dtypes(include='number').columns:`.",
+    "Inside the loop: `group_medians = out.groupby('species')[col].transform('median')` followed by `out[col] = out[col].fillna(group_medians)`.",
+    "Fill missing `sex` values via `out['sex'] = out['sex'].fillna('Unknown')`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef clean_penguins_dataset(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Impute numeric NaNs with per-species median and missing 'sex' with 'Unknown'.\"\"\"\n    out = df.copy()\n    for col in out.select_dtypes(include=\"number\").columns:\n        group_medians = out.groupby(\"species\")[col].transform(\"median\")\n        out[col] = out[col].fillna(group_medians)\n    if \"sex\" in out.columns:\n        out[\"sex\"] = out[\"sex\"].fillna(\"Unknown\")\n    return out\n\n\nif __name__ == \"__main__\":\n    raw = pd.read_csv(PENGUINS_CSV)\n    print(\"Missing before:\", int(raw.isna().sum().sum()))\n    cleaned = clean_penguins_dataset(raw)\n    print(\"Missing after: \", int(cleaned.isna().sum().sum()))\n    print(cleaned.loc[raw[\"body_mass_g\"].isna(), [\"species\", \"body_mass_g\", \"sex\"]])\n"
+}
