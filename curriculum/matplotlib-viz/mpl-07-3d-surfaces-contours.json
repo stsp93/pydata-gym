@@ -1,0 +1,32 @@
+{
+  "id": "mpl-07-3d-surfaces-contours",
+  "track": "matplotlib-viz",
+  "module": "storytelling-3d-styles",
+  "order": 7,
+  "estimated_minutes": 20,
+  "title": "3D Loss Landscapes, plot_surface & 2D Contour Projections",
+  "related_drills": [
+    "mpl-018",
+    "mpl-019"
+  ],
+  "mechanism_md": "## Visualizing 2D Functions in 3D & Contour Space\n\nUnderstanding gradient descent, saddle points, and ill-conditioned valleys requires plotting functions $z = f(w_1, w_2)$ over a 2D parameter grid:\n\n1. **Grid Evaluation (`np.meshgrid`)**: Turns two 1D vectors `w1` `(M,)` and `w2` `(N,)` into matching 2D coordinate matrices `W1, W2` of shape `(N, M)` so `Z = loss_fn(W1, W2)` evaluates the entire surface in one vectorized expression!\n2. **3D Surface (`projection='3d'`)**:\n   ```python\n   ax3d = fig.add_subplot(1, 2, 1, projection=\"3d\")\n   surf = ax3d.plot_surface(W1, W2, Z, cmap=\"viridis\", edgecolor=\"none\")\n   ax3d.view_init(elev=30, azim=-55)\n   ```\n3. **2D Filled Contour + Level Curves (`contourf` + `contour`)**: Often clearer than 3D perspective for inspecting gradient directions and ellipses of constant loss—gradients are always **perpendicular** to contour lines!\n\n---\n\n### Your Task\nImplement `plot_loss_landscape(w1_grid, w2_grid, loss_grid)` returning a 2-panel `Figure`:\n1. **Left panel (`ax3d`, `projection='3d'`)**: Render `ax3d.plot_surface(w1_grid, w2_grid, loss_grid, cmap='viridis', alpha=0.92)`, set viewing angle via `ax3d.view_init(elev=28, azim=-55)`, label x/y/z axes, and set title.\n2. **Right panel (`ax2d`, 2D)**: Render filled contours via `cf = ax2d.contourf(w1_grid, w2_grid, loss_grid, levels=16, cmap='viridis')`, overlay crisp dark level lines via `ax2d.contour(...)`, mark the global minimum `(min_w1, min_w2)` with a red star marker, attach a colorbar for `cf`, and return `fig`.",
+  "predict_quiz": {
+    "prompt": "If `x = np.linspace(-2, 2, 40)` and `y = np.linspace(-3, 3, 50)`, what are the shapes of `X, Y = np.meshgrid(x, y)` (default `indexing='xy'`)?",
+    "options": [
+      "Both (40, 50)",
+      "Both (50, 40) — rows correspond to y, columns correspond to x",
+      "X is (40,) and Y is (50,)",
+      "Both (90, 90)"
+    ],
+    "answer_index": 1,
+    "explanation": "Default `indexing='xy'` follows Cartesian/image conventions: `y` runs along axis 0 (rows = 50) and `x` runs along axis 1 (columns = 40), giving `(50, 40)` matching `plot_surface(X, Y, Z)` and `contourf(X, Y, Z)`."
+  },
+  "starter_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef plot_loss_landscape(\n    w1_grid: np.ndarray,\n    w2_grid: np.ndarray,\n    loss_grid: np.ndarray,\n) -> plt.Figure:\n    \"\"\"Plot a 1x2 Figure: 3D surface (left) + 2D filled contours with minimum marker & colorbar (right).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    w1 = np.linspace(-3.0, 3.0, 60)\n    w2 = np.linspace(-3.0, 3.0, 60)\n    W1, W2 = np.meshgrid(w1, w2)\n    # Ill-conditioned quadratic bowl + mild ripple\n    Z = 0.6 * (W1 - 0.5) ** 2 + 2.5 * (W2 + 0.4) ** 2 + 0.4 * np.sin(W1) * np.cos(W2)\n    fig = plot_loss_landscape(W1, W2, Z)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import numpy as np\nimport matplotlib.figure\n\nw1 = np.linspace(-2.0, 2.0, 30)\nw2 = np.linspace(-2.0, 2.0, 30)\nW1, W2 = np.meshgrid(w1, w2)\nZ = W1 ** 2 + 3.0 * W2 ** 2\n\nfig = plot_loss_landscape(W1, W2, Z)\nassert isinstance(fig, matplotlib.figure.Figure)\n# At least 1 3D Axes + 1 2D contour Axes + 1 colorbar Axes (>= 3 total)\nassert len(fig.axes) >= 3\naxes_3d = [ax for ax in fig.axes if ax.name == \"3d\"]\nassert len(axes_3d) == 1\nax3d = axes_3d[0]\nassert len(ax3d.collections) >= 1  # Poly3DCollection from plot_surface\nassert len(ax3d.get_title()) > 0\n\n# Locate 2D contour axes (has collections and a non-empty title, excluding colorbar)\naxes_2d = [ax for ax in fig.axes if ax.name != \"3d\" and len(ax.collections) >= 1 and len(ax.get_title()) > 0]\nassert len(axes_2d) >= 1\n",
+  "hints": [
+    "Build `fig = plt.figure(figsize=(9.2, 4.0))`, add `ax3d = fig.add_subplot(1, 2, 1, projection='3d')` and `ax2d = fig.add_subplot(1, 2, 2)`.",
+    "On `ax3d`, call `ax3d.plot_surface(w1_grid, w2_grid, loss_grid, cmap='viridis', edgecolor='none', alpha=0.92)` and `ax3d.view_init(elev=28, azim=-55)`.",
+    "Find the grid minimum via `min_idx = np.unravel_index(np.argmin(loss_grid), loss_grid.shape)`, plot `cf = ax2d.contourf(...)`, `ax2d.contour(...)`, `ax2d.scatter([w1_grid[min_idx]], [w2_grid[min_idx]], marker='*', s=120, color='#ef4444')`, and `fig.colorbar(cf, ax=ax2d)`."
+  ],
+  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef plot_loss_landscape(\n    w1_grid: np.ndarray,\n    w2_grid: np.ndarray,\n    loss_grid: np.ndarray,\n) -> plt.Figure:\n    \"\"\"Plot a 1x2 Figure: 3D surface (left) + 2D filled contours with minimum marker & colorbar (right).\"\"\"\n    fig = plt.figure(figsize=(9.4, 4.0))\n    ax3d = fig.add_subplot(1, 2, 1, projection=\"3d\")\n    ax2d = fig.add_subplot(1, 2, 2)\n\n    ax3d.plot_surface(w1_grid, w2_grid, loss_grid, cmap=\"viridis\", edgecolor=\"none\", alpha=0.92)\n    ax3d.view_init(elev=28, azim=-55)\n    ax3d.set_title(\"3D Loss Surface L(w1, w2)\")\n    ax3d.set_xlabel(\"w1\")\n    ax3d.set_ylabel(\"w2\")\n    ax3d.set_zlabel(\"Loss\")\n\n    cf = ax2d.contourf(w1_grid, w2_grid, loss_grid, levels=16, cmap=\"viridis\")\n    ax2d.contour(w1_grid, w2_grid, loss_grid, levels=16, colors=\"white\", linewidths=0.45, alpha=0.5)\n    min_idx = np.unravel_index(int(np.argmin(loss_grid)), loss_grid.shape)\n    ax2d.scatter(\n        [w1_grid[min_idx]],\n        [w2_grid[min_idx]],\n        color=\"#ef4444\",\n        edgecolors=\"white\",\n        marker=\"*\",\n        s=150,\n        zorder=5,\n        label=\"Global Min\",\n    )\n    fig.colorbar(cf, ax=ax2d, label=\"Loss\")\n    ax2d.set_title(\"2D Contour Level Curves\")\n    ax2d.set_xlabel(\"w1\")\n    ax2d.set_ylabel(\"w2\")\n    ax2d.legend(loc=\"upper right\")\n\n    fig.tight_layout()\n    return fig\n\n\nif __name__ == \"__main__\":\n    w1 = np.linspace(-3.0, 3.0, 60)\n    w2 = np.linspace(-3.0, 3.0, 60)\n    W1, W2 = np.meshgrid(w1, w2)\n    Z = 0.6 * (W1 - 0.5) ** 2 + 2.5 * (W2 + 0.4) ** 2 + 0.4 * np.sin(W1) * np.cos(W2)\n    fig = plot_loss_landscape(W1, W2, Z)\n    plt.show()\n"
+}

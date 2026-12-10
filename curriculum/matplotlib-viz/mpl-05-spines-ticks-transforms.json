@@ -1,0 +1,33 @@
+{
+  "id": "mpl-05-spines-ticks-transforms",
+  "track": "matplotlib-viz",
+  "module": "layouts-transforms",
+  "order": 5,
+  "estimated_minutes": 18,
+  "title": "Spines, Tick Formatters, Dates & Coordinate Transforms",
+  "related_drills": [
+    "mpl-013",
+    "mpl-014",
+    "mpl-015"
+  ],
+  "mechanism_md": "## Spines, Tick Formatters & Matplotlib's Three Coordinate Systems\n\n### 1. Removing Box Clutter (`spines`)\nStart by stripping non-data ink first:\n```python\nax.spines[\"top\"].set_visible(False)\nax.spines[\"right\"].set_visible(False)\n```\n\n### 2. Custom Tick Formatting (`matplotlib.ticker` & `matplotlib.dates`)\nNever hardcode tick strings manually when scales can change—attach formatters dynamically:\n- **`mticker.FuncFormatter(lambda x, pos: f'{int(x):,}')`** formats numbers cleanly with commas or units (`$500k`, `94%`).\n- **`mdates.YearLocator(2)`** and **`mdates.DateFormatter('%Y')`** prevent crowded overlapping date labels on time-series axes.\n\n### 3. Coordinate Transforms (`transData` vs. `transAxes` vs. `transFigure`)\n- **`ax.transData`** (default for `ax.text`): coordinates in your data units `(year=1955, passengers=350)`.\n- **`ax.transAxes`**: normalized `[0, 1] x [0, 1]` inside the Axes box—so `ax.text(0.02, 0.92, 'Source: Airline Data', transform=ax.transAxes)` **always** pins cleanly to the top-left corner regardless of data range!\n\n---\n\n### Your Task (Using Real `flights_prepared.csv`)\nImplement `plot_polished_flights(csv_path)` returning `fig`:\n1. Load `flights_prepared.csv`, parse `Date` via `pd.to_datetime`, and plot `Passengers` vs `Date`.\n2. Hide the `\"top\"` and `\"right\"` spines (`set_visible(False)`).\n3. Format the x-axis with `mdates.YearLocator(2)` and `mdates.DateFormatter('%Y')`, and format the y-axis with `mticker.FuncFormatter(lambda v, _: f'{int(v)}k')`.\n4. Place a top-left corner badge using **`transform=ax.transAxes`** at `(0.02, 0.90)` stating peak passenger count (e.g. `f'Peak: {max_p}k passengers'`), and return `fig`.",
+  "predict_quiz": {
+    "prompt": "You want a caption `'Source: Internal Telemetry'` pinned reliably to the top-left inside corner of an `Axes` even if the y-axis later rescales from `[0, 10]` to `[0, 10000]`. Which `transform=` argument should you pass to `ax.text(0.02, 0.92, ...)`?",
+    "options": [
+      "`transform=ax.transData` (the default)",
+      "`transform=ax.transAxes` (0..1 normalized coordinates relative to the Axes box)",
+      "`transform=None`",
+      "`zorder=10`"
+    ],
+    "answer_index": 1,
+    "explanation": "With `transform=ax.transAxes`, `(0, 0)` is always the bottom-left corner of the Axes and `(1, 1)` is the top-right corner, completely independent of the plotted data's numeric scale!"
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport matplotlib.dates as mdates\nimport matplotlib.ticker as mticker\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nFLIGHTS_CSV = DATA_DIR / \"flights_prepared.csv\"\n\n\ndef plot_polished_flights(csv_path: Path) -> plt.Figure:\n    \"\"\"Plot flights time series with despined axes, YearLocator/DateFormatter, FuncFormatter, and transAxes badge.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    fig = plot_polished_flights(FLIGHTS_CSV)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport matplotlib.figure\nimport matplotlib.dates as mdates\nimport matplotlib.ticker as mticker\n\n_FLIGHTS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"flights_prepared.csv\"\nfig = plot_polished_flights(_FLIGHTS_CSV)\nassert isinstance(fig, matplotlib.figure.Figure)\nax = fig.axes[0]\nassert len(ax.lines) >= 1\nassert ax.spines[\"top\"].get_visible() is False\nassert ax.spines[\"right\"].get_visible() is False\nassert isinstance(ax.xaxis.get_major_formatter(), mdates.DateFormatter)\nassert isinstance(ax.yaxis.get_major_formatter(), mticker.FuncFormatter)\n# At least one text artist must use ax.transAxes coordinate transform\nassert any(txt.get_transform() == ax.transAxes for txt in ax.texts)\n",
+  "hints": [
+    "Hide spines with `ax.spines['top'].set_visible(False)` and `ax.spines['right'].set_visible(False)`.",
+    "Configure ticks via `ax.xaxis.set_major_locator(mdates.YearLocator(2))`, `ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y'))`, and `ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f'{int(v)}k'))`.",
+    "Add the corner badge using `ax.text(0.02, 0.90, f'Peak: {int(df[\"Passengers\"].max())}k', transform=ax.transAxes, ...)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport matplotlib.dates as mdates\nimport matplotlib.ticker as mticker\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nFLIGHTS_CSV = DATA_DIR / \"flights_prepared.csv\"\n\n\ndef plot_polished_flights(csv_path: Path) -> plt.Figure:\n    \"\"\"Plot flights time series with despined axes, YearLocator/DateFormatter, FuncFormatter, and transAxes badge.\"\"\"\n    df = pd.read_csv(csv_path)\n    df[\"Date\"] = pd.to_datetime(df[\"Date\"])\n\n    fig, ax = plt.subplots(figsize=(6.8, 3.6), layout=\"constrained\")\n    ax.plot(df[\"Date\"], df[\"Passengers\"], color=\"#0284c7\", linewidth=2.0)\n    ax.fill_between(df[\"Date\"], df[\"Passengers\"], color=\"#38bdf8\", alpha=0.14)\n\n    ax.spines[\"top\"].set_visible(False)\n    ax.spines[\"right\"].set_visible(False)\n    ax.xaxis.set_major_locator(mdates.YearLocator(2))\n    ax.xaxis.set_major_formatter(mdates.DateFormatter(\"%Y\"))\n    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _pos: f\"{int(v)}k\"))\n    ax.grid(axis=\"y\", linestyle=\"--\", alpha=0.35)\n\n    peak = int(df[\"Passengers\"].max())\n    ax.text(\n        0.02,\n        0.90,\n        f\"Peak monthly volume: {peak}k passengers\",\n        transform=ax.transAxes,\n        fontsize=9,\n        fontweight=\"bold\",\n        color=\"#0369a1\",\n        bbox={\"boxstyle\": \"round,pad=0.35\", \"facecolor\": \"#e0f2fe\", \"edgecolor\": \"#7dd3fc\"},\n    )\n    ax.set_title(\"Monthly Airline Passengers (1949–1960)\", loc=\"left\", fontweight=\"bold\")\n    ax.set_ylabel(\"Passengers\")\n    return fig\n\n\nif __name__ == \"__main__\":\n    fig = plot_polished_flights(FLIGHTS_CSV)\n    plt.show()\n"
+}

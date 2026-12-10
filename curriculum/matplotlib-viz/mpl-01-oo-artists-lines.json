@@ -1,0 +1,47 @@
+{
+  "id": "mpl-01-oo-artists-lines",
+  "track": "matplotlib-viz",
+  "module": "oo-core-charts",
+  "order": 1,
+  "estimated_minutes": 18,
+  "title": "The Object-Oriented API (Figure, Axes, Artist), zorder & Confidence Bands",
+  "from_other_langs": [
+    {
+      "concept": "Stateful vs. Explicit API",
+      "other_lang": "MATLAB global `plot(...)` / `plt.title(...)`",
+      "python": "`fig, ax = plt.subplots()` then `ax.plot(...)`, `ax.set_title(...)`",
+      "note": "Explicit `ax` methods avoid hidden global state and scale cleanly to multi-panel dashboards."
+    },
+    {
+      "concept": "Scene Graph / DOM",
+      "other_lang": "SVG/Canvas DOM nodes with CSS `z-index`",
+      "python": "`Figure` -> `Axes` -> `Artist` (`Line2D`, `PolyCollection`, `Text`) with `zorder`",
+      "note": "Default `zorder`: Patches/fills = 1, Lines = 2, Text = 3 (higher draws on top)."
+    }
+  ],
+  "related_drills": [
+    "mpl-001",
+    "mpl-002",
+    "mpl-003"
+  ],
+  "mechanism_md": "## How Matplotlib Draws Under the Hood\n\nEvery visual element in Matplotlib is an **`Artist`** living in an explicit object hierarchy:\n\n- **`Figure`**: the outer canvas (`figsize=(width_in, height_in)`, `dpi`, overall `suptitle`, image export).\n- **`Axes`**: a single coordinate frame (despite the plural name, one plot panel!) owning `xaxis`, `yaxis`, `spines`, `lines`, `patches`, `collections`, and `texts`.\n- **Primitives & `zorder`**: By default, filled patches/bands (`fill_between`, `zorder=1`) draw *behind* lines (`plot`, `zorder=2`), which draw *behind* text (`zorder=3`). Passing explicit `zorder=` lets you control layering deterministically.\n\n### Reference Lines & Uncertainty Bands\nFor ML learning curves and model evaluation sweeps, always show both central trend and uncertainty:\n- `ax.fill_between(x, low, high, alpha=0.22, label=...)` renders a translucent `PolyCollection` confidence band.\n- `ax.axhline(target, linestyle='--', color=...)` draws an infinite horizontal reference threshold spanning the entire axis width.\n\n---\n\n### Your Task\nImplement `plot_training_with_band(steps, mean_loss, std_loss, target_loss)` using Matplotlib's Object-Oriented API and returning `fig`:\n1. Create a single `Figure` and `Axes` canvas.\n2. Render a translucent $\\pm 1\\sigma$ uncertainty band around `mean_loss` layered behind the curves.\n3. Plot `mean_loss` versus `steps` as a prominent curve drawn on top of the shaded band.\n4. Add a dashed horizontal reference line at `target_loss`.\n5. Add a descriptive title, x/y axis labels, subtle grid, and legend, then return `fig`.",
+  "predict_quiz": {
+    "prompt": "In Matplotlib's default Artist layering (`zorder`), which order are elements drawn from back to front?",
+    "options": [
+      "Text (back) -> Lines (middle) -> Patches / fill_between (front)",
+      "Patches / fill_between (zorder=1, back) -> Lines (zorder=2, middle) -> Text (zorder=3, front)",
+      "Strictly alphabetical by artist label",
+      "Everything shares zorder=0 so later calls always fail"
+    ],
+    "answer_index": 1,
+    "explanation": "Matplotlib's built-in layering defaults are: Patches/fills default to `zorder=1`, `Line2D` objects to `zorder=2`, and `Text` artists to `zorder=3`—so shaded bands naturally sit behind curves and annotations stay readable on top."
+  },
+  "starter_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef plot_training_with_band(\n    steps: np.ndarray,\n    mean_loss: np.ndarray,\n    std_loss: np.ndarray,\n    target_loss: float,\n) -> plt.Figure:\n    \"\"\"Plot mean loss curve with +/- 1 std shaded band and dashed target threshold.\"\"\"\n    # TODO: Build the Figure/Axes using OO methods, layer band behind curve, label & return fig\n    pass\n\n\nif __name__ == \"__main__\":\n    steps = np.arange(1, 31)\n    mean_loss = 1.4 * np.exp(-steps / 10.0) + 0.18\n    std_loss = 0.18 * np.exp(-steps / 14.0) + 0.03\n    fig = plot_training_with_band(steps, mean_loss, std_loss, target_loss=0.25)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import numpy as np\nimport matplotlib.figure\n\nsteps = np.arange(1, 21)\nmean = np.linspace(1.0, 0.2, 20)\nstd = np.full(20, 0.08)\n\nfig = plot_training_with_band(steps, mean, std, target_loss=0.3)\nassert isinstance(fig, matplotlib.figure.Figure)\nassert len(fig.axes) == 1\nax = fig.axes[0]\n# Must contain at least 2 Line2D artists (mean curve + axhline threshold)\nassert len(ax.lines) >= 2\n# Must contain at least 1 PolyCollection from fill_between\nassert len(ax.collections) >= 1\n# Mean curve must draw above the shaded band (order-independent)\nassert max(l.get_zorder() for l in ax.lines) > ax.collections[0].get_zorder()\nassert len(ax.get_title()) > 0 and len(ax.get_xlabel()) > 0 and len(ax.get_ylabel()) > 0\nassert ax.get_legend() is not None\n",
+  "hints": [
+    "Use the Object-Oriented API (`fig, ax = plt.subplots(...)`) rather than global `plt.*` calls, and set explicit `zorder` values (or rely on Matplotlib's defaults) so the mean curve draws cleanly above the shaded uncertainty band.",
+    "The three core Axes methods are `ax.fill_between(...)` for the `±1 std` band, `ax.plot(...)` for the mean curve, and `ax.axhline(...)` for the dashed target line, followed by `ax.set_title`, `ax.set_xlabel`, `ax.set_ylabel`, and `ax.legend`.",
+    "Pattern: `ax.fill_between(steps, mean_loss - std_loss, mean_loss + std_loss, alpha=0.22, zorder=1, label='±1 std')`, `ax.plot(steps, mean_loss, linewidth=2.2, zorder=3, label='Mean Loss')`, `ax.axhline(target_loss, linestyle='--', zorder=2, label='Target')`, then set labels, call `ax.legend()`, and `return fig`."
+  ],
+  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef plot_training_with_band(\n    steps: np.ndarray,\n    mean_loss: np.ndarray,\n    std_loss: np.ndarray,\n    target_loss: float,\n) -> plt.Figure:\n    \"\"\"Plot mean loss curve with +/- 1 std shaded band and dashed target threshold.\"\"\"\n    fig, ax = plt.subplots(figsize=(6.4, 3.6))\n    ax.fill_between(\n        steps,\n        mean_loss - std_loss,\n        mean_loss + std_loss,\n        color=\"#38bdf8\",\n        alpha=0.22,\n        zorder=1,\n        label=\"±1 std\",\n    )\n    ax.plot(steps, mean_loss, color=\"#0284c7\", linewidth=2.2, zorder=3, label=\"Mean Loss\")\n    ax.axhline(target_loss, color=\"#10b981\", linestyle=\"--\", linewidth=1.6, zorder=2, label=f\"Target ({target_loss})\")\n    ax.set_title(\"Training Loss Convergence with ±1σ Uncertainty Band\")\n    ax.set_xlabel(\"Epoch\")\n    ax.set_ylabel(\"Loss\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    ax.legend()\n    fig.tight_layout()\n    return fig\n\n\nif __name__ == \"__main__\":\n    steps = np.arange(1, 31)\n    mean_loss = 1.4 * np.exp(-steps / 10.0) + 0.18\n    std_loss = 0.18 * np.exp(-steps / 14.0) + 0.03\n    fig = plot_training_with_band(steps, mean_loss, std_loss, target_loss=0.25)\n    plt.show()\n"
+}

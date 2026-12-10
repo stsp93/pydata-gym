@@ -1,0 +1,33 @@
+{
+  "id": "mpl-02-bars-histograms",
+  "track": "matplotlib-viz",
+  "module": "oo-core-charts",
+  "order": 2,
+  "estimated_minutes": 18,
+  "title": "Grouped & Stacked Bars, Overlapping Histograms & Bar Labels",
+  "related_drills": [
+    "mpl-004",
+    "mpl-005",
+    "mpl-006"
+  ],
+  "mechanism_md": "## Geometry of Grouped Bars & Density Histograms\n\n### 1. Grouped Bar Positioning\nUnlike higher-level charting wrappers, Matplotlib places each `ax.bar()` series explicitly on numeric $x$ positions `x = np.arange(len(categories))`. For two series with bar width `w = 0.36`:\n- Series A sits at `x - w / 2`\n- Series B sits at `x + w / 2`\n- Category labels attach cleanly via `ax.set_xticks(x, categories)`\n- Direct value annotations attach in one call with `ax.bar_label(container, fmt='%.0f', padding=3)`!\n\n### 2. Comparing Distributions: Overlapping Density Histograms\nWhen comparing groups of **different sample sizes** (e.g., 152 Adelie vs. 68 Chinstrap penguins in `penguins_data.csv`), raw counts mislead because larger groups look taller. Passing **`density=True`** normalizes each histogram's area to `1.0` so shapes and shifts compare fairly, and `alpha=0.55` reveals overlap clearly.\n\n---\n\n### Your Task (Using Real `penguins_data.csv`)\nImplement `plot_penguin_bars_and_hist(df)` returning a 2-panel `Figure` (`fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.8))`):\n1. **Left panel (`ax1`)**: Grouped bar chart comparing mean `bill_length_mm` and mean `bill_depth_mm` across the 3 penguin species (`sorted(df['species'].unique())`) using `x - w/2` and `x + w/2`, with `ax1.bar_label(...)`, x-tick species names, title, ylabel, and legend.\n2. **Right panel (`ax2`)**: Overlapping normalized histograms (`density=True`, `bins=16`, `alpha=0.55`) of `body_mass_g` for each species, with title, xlabel (`Body Mass (g)`), ylabel (`Density`), and legend.",
+  "predict_quiz": {
+    "prompt": "Why should you pass `density=True` when overlaying histograms of two classes where Class A has 1,000 samples and Class B has 100 samples?",
+    "options": [
+      "`density=True` forces both classes to use the same color",
+      "`density=True` normalizes each histogram's total area to 1.0 so you compare probability distributions instead of raw sample counts",
+      "`density=True` removes outliers automatically",
+      "`density=True` turns the histogram into a bar chart of means"
+    ],
+    "answer_index": 1,
+    "explanation": "With raw counts (`density=False`), a 10x larger class towers over a smaller class, hiding whether their feature distributions overlap. `density=True` scales bin heights so each histogram integrates to 1."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef plot_penguin_bars_and_hist(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Return a 1x2 Figure: grouped mean bill bar chart (left) + overlapping density histograms of body_mass_g (right).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    fig = plot_penguin_bars_and_hist(df)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.figure\n\n_PENGUINS_CSV = Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\"\ndf = pd.read_csv(_PENGUINS_CSV)\nfig = plot_penguin_bars_and_hist(df)\nassert isinstance(fig, matplotlib.figure.Figure)\nassert len(fig.axes) == 2\nax1, ax2 = fig.axes\n\n# Left grouped bar chart: 3 species x 2 metrics = 6 bar patches, plus 2 bar containers\nassert len(ax1.containers) >= 2\nassert len(ax1.patches) == 6\nassert len(ax1.texts) >= 6  # bar_label annotations\nassert ax1.get_legend() is not None\n\n# Right overlapping density histograms: supports histtype='bar', 'step', or 'stepfilled'\nassert len(ax2.patches) >= 3\nassert ax2.get_legend() is not None and len(ax2.get_legend().get_texts()) >= 3\nassert len(ax2.get_xlabel()) > 0\n",
+  "hints": [
+    "Compute per-species means with `grouped = df.groupby('species')[['bill_length_mm', 'bill_depth_mm']].mean()`.",
+    "On `ax1`, use `x = np.arange(len(grouped))`, `w = 0.36`, `b1 = ax1.bar(x - w/2, grouped['bill_length_mm'], w, label='Bill Length')`, `b2 = ax1.bar(x + w/2, grouped['bill_depth_mm'], w, label='Bill Depth')`, then `ax1.bar_label(b1, fmt='%.1f', padding=2)` and `ax1.bar_label(b2, fmt='%.1f', padding=2)`.",
+    "On `ax2`, loop `for sp, grp in df.groupby('species'): ax2.hist(grp['body_mass_g'].dropna(), bins=16, density=True, alpha=0.55, label=sp)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef plot_penguin_bars_and_hist(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Return a 1x2 Figure: grouped mean bill bar chart (left) + overlapping density histograms of body_mass_g (right).\"\"\"\n    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 3.8))\n\n    grouped = df.groupby(\"species\")[[\"bill_length_mm\", \"bill_depth_mm\"]].mean()\n    x = np.arange(len(grouped))\n    w = 0.36\n    b1 = ax1.bar(x - w / 2, grouped[\"bill_length_mm\"], width=w, color=\"#0ea5e9\", label=\"Bill Length (mm)\")\n    b2 = ax1.bar(x + w / 2, grouped[\"bill_depth_mm\"], width=w, color=\"#10b981\", label=\"Bill Depth (mm)\")\n    ax1.bar_label(b1, fmt=\"%.1f\", padding=2, fontsize=8)\n    ax1.bar_label(b2, fmt=\"%.1f\", padding=2, fontsize=8)\n    ax1.set_xticks(x, grouped.index.tolist())\n    ax1.set_ylabel(\"Millimeters\")\n    ax1.set_title(\"Mean Bill Dimensions by Species\")\n    ax1.grid(axis=\"y\", linestyle=\"--\", alpha=0.3)\n    ax1.legend()\n\n    colors = {\"Adelie\": \"#0ea5e9\", \"Chinstrap\": \"#f59e0b\", \"Gentoo\": \"#10b981\"}\n    for sp, grp in df.groupby(\"species\"):\n        ax2.hist(\n            grp[\"body_mass_g\"].dropna(),\n            bins=16,\n            density=True,\n            alpha=0.55,\n            color=colors.get(str(sp)),\n            edgecolor=\"white\",\n            linewidth=0.5,\n            label=str(sp),\n        )\n    ax2.set_title(\"Body Mass Density Distribution\")\n    ax2.set_xlabel(\"Body Mass (g)\")\n    ax2.set_ylabel(\"Probability Density\")\n    ax2.grid(axis=\"y\", linestyle=\"--\", alpha=0.3)\n    ax2.legend()\n\n    fig.tight_layout()\n    return fig\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    fig = plot_penguin_bars_and_hist(df)\n    plt.show()\n"
+}
