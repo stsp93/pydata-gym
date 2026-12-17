@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #273244 transparent;
+  }
+}
+
+/* Mechanism-first Markdown prose styling */
+.lab-prose {
+  color: #cbd5e1;
+  font-size: 0.925rem;
+  line-height: 1.68;
+}
+
+.lab-prose h2 {
+  color: #f1f5f9;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  margin-top: 1.25rem;
+  margin-bottom: 0.65rem;
+}
+
+.lab-prose h2:first-child {
+  margin-top: 0;
+}
+
+.lab-prose h3 {
+  color: #e2e8f0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin-top: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.lab-prose p {
+  margin-bottom: 0.75rem;
+}
+
+.lab-prose ul,
+.lab-prose ol {
+  margin-bottom: 0.85rem;
+  padding-left: 1.35rem;
+}
+
+.lab-prose ul {
+  list-style-type: disc;
+}
+
+.lab-prose ol {
+  list-style-type: decimal;
+}
+
+.lab-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.lab-prose strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.lab-prose code {
+  background: #17202e;
+  border: 1px solid #263347;
+  color: #7dd3fc;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.84em;
+}
+
+.lab-prose pre {
+  background: #0b1017;
+  border: 1px solid #1f2a3a;
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+
+.lab-prose pre code {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  padding: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.lab-prose hr {
+  border-color: #1f2937;
+  margin: 1.2rem 0;
+}
+
+.lab-prose blockquote {
+  border-left: 3px solid #10b981;
+  background: rgba(16, 185, 129, 0.06);
+  padding: 0.5rem 0.85rem;
+  border-radius: 0 0.4rem 0.4rem 0;
+  margin: 0.85rem 0;
+}
+
+.lab-prose .katex-display {
+  margin: 0.9rem 0;
+  padding: 0.6rem 0.85rem;
+  background: #0d131d;
+  border: 1px solid #1d2736;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+/* CodeMirror full-height layout */
+.cm-editor {
+  height: 100%;
+  outline: none !important;
+}
+
+.cm-scroller {
+  overflow: auto !important;
+  font-family: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
