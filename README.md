@@ -14,7 +14,6 @@ A local-first interactive learning workbench for **Python for Developers → Num
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd LearnMachineLearningApp
    ```
 
 2. **Create the Python virtual environment and install backend dependencies**
