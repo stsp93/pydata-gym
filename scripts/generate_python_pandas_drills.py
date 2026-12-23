@@ -585,10 +585,65 @@ PANDAS_DRILLS = [
 ]
 
 
+PANDAS_PREVIEW_MAINS: dict[str, str] = {
+    "pd-001": 'if __name__ == "__main__":\n    df = pd.DataFrame({"price": [10.0, 25.0], "qty": [3, 2]})\n    print(add_revenue(df))\n',
+    "pd-002": 'if __name__ == "__main__":\n    df = pd.DataFrame({"Item": ["A", "B", "C"], "Sales": [500, 1500, 1000]})\n    print(high_sales(df, 1000))\n',
+    "pd-003": 'if __name__ == "__main__":\n    df = pd.DataFrame({"id": [1, 2, 3], "score": [85, 90, 70], "status": ["active", "archived", "active"]})\n    print(select_candidates(df))\n',
+    "pd-004": 'if __name__ == "__main__":\n    df = pd.DataFrame({"name": ["a", "b", "c", "d"], "score": [10, 40, 20, 30]})\n    print(top_k_by_score(df, 2))\n',
+    "pd-005": 'if __name__ == "__main__":\n    df = pd.DataFrame({"id": [1, 2, 3], "target": [1.0, float("nan"), 0.0], "note": [None, "x", "y"]})\n    print(drop_incomplete(df, ["id", "target"]))\n',
+    "pd-006": 'if __name__ == "__main__":\n    df = pd.DataFrame({"v": [10.0, 20.0, float("nan"), 100.0]})\n    print(fill_with_median(df, "v"))\n',
+    "pd-007": 'if __name__ == "__main__":\n    df = pd.DataFrame({"user_id": [1, 1, 2], "ts": [200, 100, 150], "val": ["new", "old", "only"]})\n    print(keep_latest_per_user(df))\n',
+    "pd-008": 'if __name__ == "__main__":\n    print(coerce_charges(pd.Series(["12.5", " ", "bad", "30"])))\n',
+    "pd-009": 'if __name__ == "__main__":\n    df = pd.DataFrame({"category": ["A", "B", "A"], "amount": [100, 350, 150]})\n    print(category_sales_summary(df))\n',
+    "pd-010": 'if __name__ == "__main__":\n    df = pd.DataFrame({"group": ["A", "A", "B", "B"], "x": [10.0, 20.0, 100.0, 110.0]})\n    print(zscore_within_group(df))\n',
+    "pd-011": 'if __name__ == "__main__":\n    df = pd.DataFrame({"category": ["A", "A", "B"], "amount": [25.0, 75.0, 50.0]})\n    print(add_category_share(df))\n',
+    "pd-012": 'if __name__ == "__main__":\n    print(clean_emails(pd.Series([" Alice@EXAMPLE.COM ", "bob@other.org", None])))\n',
+    "pd-013": 'if __name__ == "__main__":\n    print(extract_order_numbers(pd.Series(["ORD-0042", "INV-7", "ID_120"])))\n',
+    "pd-014": 'if __name__ == "__main__":\n    print(bin_ages(pd.Series([12, 30, 72])))\n',
+    "pd-015": 'if __name__ == "__main__":\n    c = pd.DataFrame({"CustomerID": [1, 2, 3], "Name": ["A", "B", "C"]})\n    o = pd.DataFrame({"CustomerID": [2, 4], "Amount": [50, 99]})\n    print(matched_orders(c, o))\n',
+    "pd-016": 'if __name__ == "__main__":\n    c = pd.DataFrame({"id": [1, 2, 3], "name": ["A", "B", "C"]})\n    o = pd.DataFrame({"customer_id": [1, 1]})\n    print(customers_without_orders(c, o))\n',
+    "pd-017": 'if __name__ == "__main__":\n    df = pd.DataFrame({"region": ["East", "East", "West"], "product": ["X", "X", "Y"], "sales": [10, 20, 50]})\n    print(sales_pivot(df))\n',
+    "pd-018": 'if __name__ == "__main__":\n    w = pd.DataFrame({"city": ["Sofia", "NYC"], "Jan": [1, 2], "Feb": [4, 5]})\n    print(melt_months(w))\n',
+    "pd-019": 'if __name__ == "__main__":\n    print(rolling_3(pd.Series([3.0, 6.0, 9.0, 12.0])))\n',
+    "pd-020": 'if __name__ == "__main__":\n    df = pd.DataFrame({"a": [1, 2, 3, 4], "b": [2, 4, 6, 8], "c": [5, 1, 6, 2]})\n    print(strongest_pair(df))\n',
+    "pd-021": 'if __name__ == "__main__":\n    df = pd.DataFrame({"student": ["A", "B", "C"], "score": [55.0, 60.0, 92.0]})\n    print(label_pass_fail(df, 60.0))\n',
+    "pd-022": 'if __name__ == "__main__":\n    print(class_proportions(pd.Series(["cat", "dog", "cat", "cat"])))\n',
+    "pd-023": 'if __name__ == "__main__":\n    df = pd.DataFrame({"id": [1, 2, 3, 4], "region": ["EU", "US", "APAC", "EU"], "price": [10, 50, 25, 100]})\n    print(filter_active_range(df, ["EU", "US"], 10, 60))\n',
+    "pd-024": 'if __name__ == "__main__":\n    df = pd.DataFrame({"name": ["x", "y"], "a": [-5.0, 20.0], "b": [3.0, 99.0]})\n    print(clip_numeric_columns(df, 0.0, 10.0))\n',
+    "pd-025": 'if __name__ == "__main__":\n    df = pd.DataFrame({"species": ["A", "A", "A", "B", "B", "B"], "mass": [10.0, 14.0, float("nan"), 100.0, 120.0, float("nan")]})\n    print(impute_group_median(df, "species", "mass"))\n',
+    "pd-026": 'if __name__ == "__main__":\n    s = pd.Series([5.0, float("nan"), float("nan"), float("nan"), 9.0])\n    print(ffill_limited(s, limit=2))\n',
+    "pd-027": 'if __name__ == "__main__":\n    df = pd.DataFrame({"ok": [1, 2, 3, 4], "half": [1, float("nan"), 3, float("nan")], "bad": [float("nan"), float("nan"), float("nan"), 1]})\n    print(drop_sparse_columns(df, 0.5))\n',
+    "pd-028": 'if __name__ == "__main__":\n    df = pd.DataFrame({"dept": ["eng", "eng", "eng", "ops", "ops"], "emp": ["a", "b", "c", "d", "e"], "sal": [100, 150, 120, 80, 95]})\n    print(top_n_per_group(df, "dept", "sal", 2))\n',
+    "pd-029": 'if __name__ == "__main__":\n    df = pd.DataFrame({"grp": ["A", "B", "A", "C", "A"], "val": [1, 2, 3, 4, 5]})\n    print(keep_large_groups(df, "grp", 2))\n',
+    "pd-030": 'if __name__ == "__main__":\n    df = pd.DataFrame({"team": ["T1", "T1", "T1", "T2"], "day": [2, 1, 3, 1], "points": [20, 10, 20, 5]})\n    print(add_group_cumsum_and_rank(df))\n',
+    "pd-031": 'if __name__ == "__main__":\n    df = pd.DataFrame({"tags": ["ml, python", " python , numpy ", None, ""]})\n    print(count_tags(df))\n',
+    "pd-032": 'if __name__ == "__main__":\n    print(assign_quartiles(pd.Series([10, 20, 30, 40, 50, 60, 70, 80])))\n',
+    "pd-033": 'if __name__ == "__main__":\n    df = pd.DataFrame({"x": [1, 2], "color": ["red", "blue"]})\n    print(one_hot_encode(df, ["color"]))\n',
+    "pd-034": 'if __name__ == "__main__":\n    u = pd.DataFrame({"user_id": [2, 1, 3], "name": ["B", "A", "C"]})\n    o = pd.DataFrame({"user_id": [1, 1, 3], "amount": [25.0, 15.0, 50.0]})\n    print(enrich_users_with_spend(u, o))\n',
+    "pd-035": 'if __name__ == "__main__":\n    ev = pd.DataFrame({"event_id": [1, 2], "code": ["A", "A"]})\n    lk = pd.DataFrame({"code": ["A", "B"], "label": ["Alpha", "Beta"]})\n    print(safe_lookup_merge(ev, lk))\n',
+    "pd-036": 'if __name__ == "__main__":\n    df = pd.DataFrame({"plan": ["free", "free", "pro", "pro"], "churn": ["yes", "no", "no", "no"]})\n    print(row_normalized_crosstab(df, "plan", "churn"))\n',
+    "pd-037": 'if __name__ == "__main__":\n    df = pd.DataFrame({"timestamp": ["2026-01-03 10:00", "2026-01-05 09:00"]})\n    print(extract_date_features(df))\n',
+    "pd-038": 'if __name__ == "__main__":\n    df = pd.DataFrame({"date": ["2026-01-05", "2026-01-20", "2026-02-10"], "sales": [100, 50, 200]})\n    print(monthly_totals(df))\n',
+    "pd-039": 'if __name__ == "__main__":\n    df = pd.DataFrame({"ticker": ["B", "A", "A", "B"], "day": [2, 1, 2, 1], "price": [110.0, 10.0, 15.0, 100.0]})\n    print(add_lag_and_pct_change(df))\n',
+    "pd-040": 'if __name__ == "__main__":\n    df = pd.DataFrame({"small_int": [1, 2, 3, 4], "val": [1.5, 2.5, 3.5, 4.5], "grp": ["a", "b", "a", "b"], "uid": ["u1", "u2", "u3", "u4"]})\n    out = optimize_memory(df, cat_threshold=0.5)\n    print(out.dtypes if out is not None else out)\n',
+}
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     all_python = PYTHON_DRILLS + PYTHON_DRILLS_21_70 + PYTHON_DRILLS_71_120
-    all_pandas = PANDAS_DRILLS + PANDAS_DRILLS_21_40
+    all_pandas = [
+        {
+            **item,
+            "starter_code": item["starter_code"]
+            .replace("    pass\n", "    # write your code here\n    pass\n", 1)
+            .rstrip()
+            + "\n\n\n"
+            + PANDAS_PREVIEW_MAINS[item["id"]],
+            "solution_code": item["solution_code"].rstrip() + "\n\n\n" + PANDAS_PREVIEW_MAINS[item["id"]],
+        }
+        for item in (PANDAS_DRILLS + PANDAS_DRILLS_21_40)
+    ]
     (OUT_DIR / "python_drills.json").write_text(
         json.dumps({"drills": all_python}, indent=2) + "\n", encoding="utf-8"
     )

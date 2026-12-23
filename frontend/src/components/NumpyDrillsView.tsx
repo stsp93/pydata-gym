@@ -677,51 +677,60 @@ export function NumpyDrillsView({
                   </div>
                 )}
 
-                <div
-                  className={`grid gap-3 ${
-                    execResult.reference ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
-                  }`}
-                >
-                  <div className="rounded-lg border border-slate-800 bg-[#070a0f] p-3 font-mono text-xs">
-                    <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
-                      <span>Your Output</span>
-                      <span>{execResult.user.duration_ms} ms</span>
+                {(execResult.user.stdout ||
+                  execResult.user.stderr ||
+                  execResult.user.figures.length === 0 ||
+                  execResult.reference) && (
+                  <div
+                    className={`grid gap-3 ${
+                      execResult.reference ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
+                    }`}
+                  >
+                    <div className="rounded-lg border border-slate-800 bg-[#070a0f] p-3 font-mono text-xs">
+                      <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>Your Output</span>
+                        <span>{execResult.user.duration_ms} ms</span>
+                      </div>
+                      {execResult.user.stdout && (
+                        <pre className="whitespace-pre-wrap text-slate-200">
+                          {execResult.user.stdout}
+                        </pre>
+                      )}
+                      {execResult.user.stderr && (
+                        <pre className="mt-2 whitespace-pre-wrap text-rose-300">
+                          {execResult.user.stderr}
+                        </pre>
+                      )}
+                      {!execResult.user.stdout &&
+                        !execResult.user.stderr &&
+                        execResult.user.figures.length === 0 && (
+                          <div className="text-slate-500">
+                            {drill.category === "matplotlib"
+                              ? "(No plot rendered yet — implement the function above, then click Run to preview or Run Tests to verify.)"
+                              : "(No stdout — add `print(...)` to inspect output, or click Run Tests.)"}
+                          </div>
+                        )}
                     </div>
-                    {execResult.user.stdout && (
-                      <pre className="whitespace-pre-wrap text-slate-200">
-                        {execResult.user.stdout}
-                      </pre>
-                    )}
-                    {execResult.user.stderr && (
-                      <pre className="mt-2 whitespace-pre-wrap text-rose-300">
-                        {execResult.user.stderr}
-                      </pre>
-                    )}
-                    {!execResult.user.stdout && !execResult.user.stderr && (
-                      <div className="text-slate-500">
-                        (No stdout — add `print(...)` to inspect output, or click Run Tests.)
+
+                    {execResult.reference && (
+                      <div className="rounded-lg border border-sky-500/25 bg-[#090f18] p-3 font-mono text-xs">
+                        <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-sky-400">
+                          <span>Official Reference Output</span>
+                          <span>{execResult.reference.duration_ms} ms</span>
+                        </div>
+                        {execResult.reference.stdout ? (
+                          <pre className="whitespace-pre-wrap text-sky-100">
+                            {execResult.reference.stdout}
+                          </pre>
+                        ) : (
+                          <div className="text-slate-500">
+                            (Official reference prints no stdout — inspect solution to check setup.)
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-
-                  {execResult.reference && (
-                    <div className="rounded-lg border border-sky-500/25 bg-[#090f18] p-3 font-mono text-xs">
-                      <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-sky-400">
-                        <span>Official Reference Output</span>
-                        <span>{execResult.reference.duration_ms} ms</span>
-                      </div>
-                      {execResult.reference.stdout ? (
-                        <pre className="whitespace-pre-wrap text-sky-100">
-                          {execResult.reference.stdout}
-                        </pre>
-                      ) : (
-                        <div className="text-slate-500">
-                          (Official reference prints no stdout — inspect solution to check setup.)
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                )}
 
                 {execResult.user.figures.length > 0 && (
                   <div className="grid grid-cols-1 gap-2.5 pt-1">
@@ -730,8 +739,11 @@ export function NumpyDrillsView({
                         key={idx}
                         className="overflow-hidden rounded-lg border border-slate-700/80 bg-[#101621]"
                       >
-                        <div className="border-b border-slate-800 px-3 py-1 font-mono text-[11px] text-slate-300">
-                          {fig.name}
+                        <div className="flex items-center justify-between border-b border-slate-800 px-3 py-1 font-mono text-[11px] text-slate-300">
+                          <span>{fig.name}</span>
+                          <span className="text-[10px] text-slate-500">
+                            {execResult.user.duration_ms} ms
+                          </span>
                         </div>
                         <div className="flex justify-center bg-white p-2.5">
                           <img

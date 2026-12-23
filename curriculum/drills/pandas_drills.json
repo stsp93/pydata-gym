@@ -10,8 +10,8 @@
       "topic": "Series & DataFrames",
       "source": "Pandas Data Wrangling",
       "hint": "`out = df.copy(); out['revenue'] = out['price'] * out['qty']; return out`.",
-      "starter_code": "import pandas as pd\n\ndef add_revenue(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef add_revenue(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    out['revenue'] = out['price'] * out['qty']\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef add_revenue(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"price\": [10.0, 25.0], \"qty\": [3, 2]})\n    print(add_revenue(df))\n",
+      "solution_code": "import pandas as pd\n\ndef add_revenue(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    out['revenue'] = out['price'] * out['qty']\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"price\": [10.0, 25.0], \"qty\": [3, 2]})\n    print(add_revenue(df))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'price': [10.0, 25.0], 'qty': [3, 2]})\nout = add_revenue(df)\nassert np.allclose(out['revenue'], [30.0, 50.0])\nassert 'revenue' not in df.columns\n"
     },
     {
@@ -24,8 +24,8 @@
       "topic": "Filtering & .loc/.iloc",
       "source": "Pandas Data Wrangling",
       "hint": "Use `df.loc[df['Sales'] > min_sales].reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef high_sales(df: pd.DataFrame, min_sales: float) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef high_sales(df: pd.DataFrame, min_sales: float) -> pd.DataFrame:\n    return df.loc[df['Sales'] > min_sales].reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef high_sales(df: pd.DataFrame, min_sales: float) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"Item\": [\"A\", \"B\", \"C\"], \"Sales\": [500, 1500, 1000]})\n    print(high_sales(df, 1000))\n",
+      "solution_code": "import pandas as pd\n\ndef high_sales(df: pd.DataFrame, min_sales: float) -> pd.DataFrame:\n    return df.loc[df['Sales'] > min_sales].reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"Item\": [\"A\", \"B\", \"C\"], \"Sales\": [500, 1500, 1000]})\n    print(high_sales(df, 1000))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'Item': ['A', 'B', 'C'], 'Sales': [500, 1500, 1000]})\nout = high_sales(df, 1000)\nassert list(out['Item']) == ['B'] and list(out.index) == [0]\n"
     },
     {
@@ -38,8 +38,8 @@
       "topic": "Filtering & .loc/.iloc",
       "source": "Pandas Data Wrangling",
       "hint": "Wrap both clauses in parentheses: `df.loc[(df['score'] >= 80) & (df['status'] != 'archived'), ['id', 'score']]`.",
-      "starter_code": "import pandas as pd\n\ndef select_candidates(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef select_candidates(df: pd.DataFrame) -> pd.DataFrame:\n    mask = (df['score'] >= 80) & (df['status'] != 'archived')\n    return df.loc[mask, ['id', 'score']].reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef select_candidates(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3], \"score\": [85, 90, 70], \"status\": [\"active\", \"archived\", \"active\"]})\n    print(select_candidates(df))\n",
+      "solution_code": "import pandas as pd\n\ndef select_candidates(df: pd.DataFrame) -> pd.DataFrame:\n    mask = (df['score'] >= 80) & (df['status'] != 'archived')\n    return df.loc[mask, ['id', 'score']].reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3], \"score\": [85, 90, 70], \"status\": [\"active\", \"archived\", \"active\"]})\n    print(select_candidates(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'id': [1, 2, 3], 'score': [85, 90, 70], 'status': ['active', 'archived', 'active']})\nout = select_candidates(df)\nassert list(out.columns) == ['id', 'score'] and list(out['id']) == [1]\n"
     },
     {
@@ -52,8 +52,8 @@
       "topic": "Filtering & .loc/.iloc",
       "source": "Pandas Data Wrangling",
       "hint": "`df.nlargest(k, 'score').reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef top_k_by_score(df: pd.DataFrame, k: int) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef top_k_by_score(df: pd.DataFrame, k: int) -> pd.DataFrame:\n    return df.nlargest(k, 'score').reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef top_k_by_score(df: pd.DataFrame, k: int) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"name\": [\"a\", \"b\", \"c\", \"d\"], \"score\": [10, 40, 20, 30]})\n    print(top_k_by_score(df, 2))\n",
+      "solution_code": "import pandas as pd\n\ndef top_k_by_score(df: pd.DataFrame, k: int) -> pd.DataFrame:\n    return df.nlargest(k, 'score').reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"name\": [\"a\", \"b\", \"c\", \"d\"], \"score\": [10, 40, 20, 30]})\n    print(top_k_by_score(df, 2))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'name': ['a', 'b', 'c', 'd'], 'score': [10, 40, 20, 30]})\nout = top_k_by_score(df, 2)\nassert list(out['name']) == ['b', 'd']\n"
     },
     {
@@ -66,8 +66,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Data Wrangling",
       "hint": "Use `df.dropna(subset=required_cols).reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef drop_incomplete(df: pd.DataFrame, required_cols: list[str]) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef drop_incomplete(df: pd.DataFrame, required_cols: list[str]) -> pd.DataFrame:\n    return df.dropna(subset=required_cols).reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef drop_incomplete(df: pd.DataFrame, required_cols: list[str]) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3], \"target\": [1.0, float(\"nan\"), 0.0], \"note\": [None, \"x\", \"y\"]})\n    print(drop_incomplete(df, [\"id\", \"target\"]))\n",
+      "solution_code": "import pandas as pd\n\ndef drop_incomplete(df: pd.DataFrame, required_cols: list[str]) -> pd.DataFrame:\n    return df.dropna(subset=required_cols).reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3], \"target\": [1.0, float(\"nan\"), 0.0], \"note\": [None, \"x\", \"y\"]})\n    print(drop_incomplete(df, [\"id\", \"target\"]))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'id': [1, 2, 3], 'target': [1.0, np.nan, 0.0], 'note': [np.nan, 'x', 'y']})\nout = drop_incomplete(df, ['id', 'target'])\nassert list(out['id']) == [1, 3]\n"
     },
     {
@@ -80,8 +80,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Data Wrangling",
       "hint": "`out = df.copy(); out[col] = out[col].fillna(out[col].median()); return out`.",
-      "starter_code": "import pandas as pd\n\ndef fill_with_median(df: pd.DataFrame, col: str) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef fill_with_median(df: pd.DataFrame, col: str) -> pd.DataFrame:\n    out = df.copy()\n    out[col] = out[col].fillna(out[col].median())\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef fill_with_median(df: pd.DataFrame, col: str) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"v\": [10.0, 20.0, float(\"nan\"), 100.0]})\n    print(fill_with_median(df, \"v\"))\n",
+      "solution_code": "import pandas as pd\n\ndef fill_with_median(df: pd.DataFrame, col: str) -> pd.DataFrame:\n    out = df.copy()\n    out[col] = out[col].fillna(out[col].median())\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"v\": [10.0, 20.0, float(\"nan\"), 100.0]})\n    print(fill_with_median(df, \"v\"))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'v': [10.0, 20.0, np.nan, 100.0]})\nout = fill_with_median(df, 'v')\nassert list(out['v']) == [10.0, 20.0, 20.0, 100.0]\nassert pd.isna(df.loc[2, 'v'])\n"
     },
     {
@@ -94,8 +94,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Data Wrangling",
       "hint": "`df.sort_values('ts').drop_duplicates(subset=['user_id'], keep='last').reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef keep_latest_per_user(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef keep_latest_per_user(df: pd.DataFrame) -> pd.DataFrame:\n    return df.sort_values('ts').drop_duplicates(subset=['user_id'], keep='last').reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef keep_latest_per_user(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"user_id\": [1, 1, 2], \"ts\": [200, 100, 150], \"val\": [\"new\", \"old\", \"only\"]})\n    print(keep_latest_per_user(df))\n",
+      "solution_code": "import pandas as pd\n\ndef keep_latest_per_user(df: pd.DataFrame) -> pd.DataFrame:\n    return df.sort_values('ts').drop_duplicates(subset=['user_id'], keep='last').reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"user_id\": [1, 1, 2], \"ts\": [200, 100, 150], \"val\": [\"new\", \"old\", \"only\"]})\n    print(keep_latest_per_user(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'user_id': [1, 1, 2], 'ts': [200, 100, 150], 'val': ['new', 'old', 'only']})\nout = keep_latest_per_user(df).set_index('user_id')\nassert out.loc[1, 'val'] == 'new' and out.loc[2, 'val'] == 'only'\n"
     },
     {
@@ -108,8 +108,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.to_numeric(s, errors='coerce').fillna(0.0)`.",
-      "starter_code": "import pandas as pd\n\ndef coerce_charges(s: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef coerce_charges(s: pd.Series) -> pd.Series:\n    return pd.to_numeric(s, errors='coerce').fillna(0.0)\n",
+      "starter_code": "import pandas as pd\n\ndef coerce_charges(s: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(coerce_charges(pd.Series([\"12.5\", \" \", \"bad\", \"30\"])))\n",
+      "solution_code": "import pandas as pd\n\ndef coerce_charges(s: pd.Series) -> pd.Series:\n    return pd.to_numeric(s, errors='coerce').fillna(0.0)\n\n\nif __name__ == \"__main__\":\n    print(coerce_charges(pd.Series([\"12.5\", \" \", \"bad\", \"30\"])))\n",
       "test_code": "import pandas as pd\nout = coerce_charges(pd.Series(['12.5', ' ', 'bad', '30']))\nassert list(out) == [12.5, 0.0, 0.0, 30.0]\n"
     },
     {
@@ -122,8 +122,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Data Wrangling",
       "hint": "`df.groupby('category', as_index=False).agg(total=('amount', 'sum'), n_orders=('amount', 'count')).sort_values('total', ascending=False)`.",
-      "starter_code": "import pandas as pd\n\ndef category_sales_summary(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef category_sales_summary(df: pd.DataFrame) -> pd.DataFrame:\n    return (\n        df.groupby('category', as_index=False)\n        .agg(total=('amount', 'sum'), n_orders=('amount', 'count'))\n        .sort_values('total', ascending=False)\n        .reset_index(drop=True)\n    )\n",
+      "starter_code": "import pandas as pd\n\ndef category_sales_summary(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"category\": [\"A\", \"B\", \"A\"], \"amount\": [100, 350, 150]})\n    print(category_sales_summary(df))\n",
+      "solution_code": "import pandas as pd\n\ndef category_sales_summary(df: pd.DataFrame) -> pd.DataFrame:\n    return (\n        df.groupby('category', as_index=False)\n        .agg(total=('amount', 'sum'), n_orders=('amount', 'count'))\n        .sort_values('total', ascending=False)\n        .reset_index(drop=True)\n    )\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"category\": [\"A\", \"B\", \"A\"], \"amount\": [100, 350, 150]})\n    print(category_sales_summary(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'category': ['A', 'B', 'A'], 'amount': [100, 350, 150]})\nout = category_sales_summary(df)\nassert list(out['category']) == ['B', 'A']\nassert list(out['total']) == [350, 250] and list(out['n_orders']) == [1, 2]\n"
     },
     {
@@ -136,8 +136,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Data Wrangling",
       "hint": "Compute `g = out.groupby('group')['x']` then `(out['x'] - g.transform('mean')) / g.transform('std')`.",
-      "starter_code": "import pandas as pd\n\ndef zscore_within_group(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef zscore_within_group(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    g = out.groupby('group')['x']\n    out['z'] = (out['x'] - g.transform('mean')) / g.transform('std')\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef zscore_within_group(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"group\": [\"A\", \"A\", \"B\", \"B\"], \"x\": [10.0, 20.0, 100.0, 110.0]})\n    print(zscore_within_group(df))\n",
+      "solution_code": "import pandas as pd\n\ndef zscore_within_group(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    g = out.groupby('group')['x']\n    out['z'] = (out['x'] - g.transform('mean')) / g.transform('std')\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"group\": [\"A\", \"A\", \"B\", \"B\"], \"x\": [10.0, 20.0, 100.0, 110.0]})\n    print(zscore_within_group(df))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'group': ['A', 'A', 'B', 'B'], 'x': [10.0, 20.0, 100.0, 110.0]})\nout = zscore_within_group(df)\nassert np.allclose(out.groupby('group')['z'].mean(), [0.0, 0.0])\nassert np.allclose(out.groupby('group')['z'].std(), [1.0, 1.0])\n"
     },
     {
@@ -150,8 +150,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Data Wrangling",
       "hint": "`out['share'] = out['amount'] / out.groupby('category')['amount'].transform('sum')`.",
-      "starter_code": "import pandas as pd\n\ndef add_category_share(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef add_category_share(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    out['share'] = out['amount'] / out.groupby('category')['amount'].transform('sum')\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef add_category_share(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"category\": [\"A\", \"A\", \"B\"], \"amount\": [25.0, 75.0, 50.0]})\n    print(add_category_share(df))\n",
+      "solution_code": "import pandas as pd\n\ndef add_category_share(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    out['share'] = out['amount'] / out.groupby('category')['amount'].transform('sum')\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"category\": [\"A\", \"A\", \"B\"], \"amount\": [25.0, 75.0, 50.0]})\n    print(add_category_share(df))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'category': ['A', 'A', 'B'], 'amount': [25.0, 75.0, 50.0]})\nout = add_category_share(df)\nassert np.allclose(out['share'], [0.25, 0.75, 1.0])\n"
     },
     {
@@ -164,8 +164,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Data Wrangling",
       "hint": "`s.fillna('').str.strip().str.lower().str.endswith('@example.com')`.",
-      "starter_code": "import pandas as pd\n\ndef clean_emails(s: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef clean_emails(s: pd.Series) -> pd.Series:\n    return s.fillna('').str.strip().str.lower().str.endswith('@example.com')\n",
+      "starter_code": "import pandas as pd\n\ndef clean_emails(s: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(clean_emails(pd.Series([\" Alice@EXAMPLE.COM \", \"bob@other.org\", None])))\n",
+      "solution_code": "import pandas as pd\n\ndef clean_emails(s: pd.Series) -> pd.Series:\n    return s.fillna('').str.strip().str.lower().str.endswith('@example.com')\n\n\nif __name__ == \"__main__\":\n    print(clean_emails(pd.Series([\" Alice@EXAMPLE.COM \", \"bob@other.org\", None])))\n",
       "test_code": "import pandas as pd\nout = clean_emails(pd.Series([' Alice@EXAMPLE.COM ', 'bob@other.org', None]))\nassert list(out) == [True, False, False]\n"
     },
     {
@@ -178,8 +178,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Data Wrangling",
       "hint": "`s.str.extract(r'(\\d+)', expand=False).astype(int)`.",
-      "starter_code": "import pandas as pd\n\ndef extract_order_numbers(s: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef extract_order_numbers(s: pd.Series) -> pd.Series:\n    return s.str.extract(r'(\\d+)', expand=False).astype(int)\n",
+      "starter_code": "import pandas as pd\n\ndef extract_order_numbers(s: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(extract_order_numbers(pd.Series([\"ORD-0042\", \"INV-7\", \"ID_120\"])))\n",
+      "solution_code": "import pandas as pd\n\ndef extract_order_numbers(s: pd.Series) -> pd.Series:\n    return s.str.extract(r'(\\d+)', expand=False).astype(int)\n\n\nif __name__ == \"__main__\":\n    print(extract_order_numbers(pd.Series([\"ORD-0042\", \"INV-7\", \"ID_120\"])))\n",
       "test_code": "import pandas as pd\nout = extract_order_numbers(pd.Series(['ORD-0042', 'INV-7', 'ID_120']))\nassert list(out) == [42, 7, 120]\n"
     },
     {
@@ -192,8 +192,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.cut(ages, bins=[0, 18, 65, 120], labels=['youth', 'adult', 'senior']).astype(str)`.",
-      "starter_code": "import pandas as pd\n\ndef bin_ages(ages: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef bin_ages(ages: pd.Series) -> pd.Series:\n    return pd.cut(ages, bins=[0, 18, 65, 120], labels=['youth', 'adult', 'senior']).astype(str)\n",
+      "starter_code": "import pandas as pd\n\ndef bin_ages(ages: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(bin_ages(pd.Series([12, 30, 72])))\n",
+      "solution_code": "import pandas as pd\n\ndef bin_ages(ages: pd.Series) -> pd.Series:\n    return pd.cut(ages, bins=[0, 18, 65, 120], labels=['youth', 'adult', 'senior']).astype(str)\n\n\nif __name__ == \"__main__\":\n    print(bin_ages(pd.Series([12, 30, 72])))\n",
       "test_code": "import pandas as pd\nout = bin_ages(pd.Series([12, 30, 72]))\nassert list(out) == ['youth', 'adult', 'senior']\n"
     },
     {
@@ -206,8 +206,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.merge(customers, orders, on='CustomerID', how='inner').sort_values('CustomerID').reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef matched_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef matched_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    return pd.merge(customers, orders, on='CustomerID', how='inner').sort_values('CustomerID').reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef matched_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    c = pd.DataFrame({\"CustomerID\": [1, 2, 3], \"Name\": [\"A\", \"B\", \"C\"]})\n    o = pd.DataFrame({\"CustomerID\": [2, 4], \"Amount\": [50, 99]})\n    print(matched_orders(c, o))\n",
+      "solution_code": "import pandas as pd\n\ndef matched_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    return pd.merge(customers, orders, on='CustomerID', how='inner').sort_values('CustomerID').reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    c = pd.DataFrame({\"CustomerID\": [1, 2, 3], \"Name\": [\"A\", \"B\", \"C\"]})\n    o = pd.DataFrame({\"CustomerID\": [2, 4], \"Amount\": [50, 99]})\n    print(matched_orders(c, o))\n",
       "test_code": "import pandas as pd\nc = pd.DataFrame({'CustomerID': [1, 2, 3], 'Name': ['A', 'B', 'C']})\no = pd.DataFrame({'CustomerID': [2, 4], 'Amount': [50, 99]})\nout = matched_orders(c, o)\nassert list(out['Name']) == ['B'] and list(out['Amount']) == [50]\n"
     },
     {
@@ -220,8 +220,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "Use `~customers['id'].isin(orders['customer_id'])` (or `merge(..., indicator=True)` filtered to `'left_only'`).",
-      "starter_code": "import pandas as pd\n\ndef customers_without_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef customers_without_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    return customers.loc[~customers['id'].isin(orders['customer_id'])].reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef customers_without_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    c = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"A\", \"B\", \"C\"]})\n    o = pd.DataFrame({\"customer_id\": [1, 1]})\n    print(customers_without_orders(c, o))\n",
+      "solution_code": "import pandas as pd\n\ndef customers_without_orders(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    return customers.loc[~customers['id'].isin(orders['customer_id'])].reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    c = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"A\", \"B\", \"C\"]})\n    o = pd.DataFrame({\"customer_id\": [1, 1]})\n    print(customers_without_orders(c, o))\n",
       "test_code": "import pandas as pd\nc = pd.DataFrame({'id': [1, 2, 3], 'name': ['A', 'B', 'C']})\no = pd.DataFrame({'customer_id': [1, 1]})\nout = customers_without_orders(c, o)\nassert list(out['id']) == [2, 3]\n"
     },
     {
@@ -234,8 +234,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.pivot_table(df, index='region', columns='product', values='sales', aggfunc='sum', fill_value=0)`.",
-      "starter_code": "import pandas as pd\n\ndef sales_pivot(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef sales_pivot(df: pd.DataFrame) -> pd.DataFrame:\n    return pd.pivot_table(df, index='region', columns='product', values='sales', aggfunc='sum', fill_value=0)\n",
+      "starter_code": "import pandas as pd\n\ndef sales_pivot(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"region\": [\"East\", \"East\", \"West\"], \"product\": [\"X\", \"X\", \"Y\"], \"sales\": [10, 20, 50]})\n    print(sales_pivot(df))\n",
+      "solution_code": "import pandas as pd\n\ndef sales_pivot(df: pd.DataFrame) -> pd.DataFrame:\n    return pd.pivot_table(df, index='region', columns='product', values='sales', aggfunc='sum', fill_value=0)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"region\": [\"East\", \"East\", \"West\"], \"product\": [\"X\", \"X\", \"Y\"], \"sales\": [10, 20, 50]})\n    print(sales_pivot(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'region': ['East', 'East', 'West'], 'product': ['X', 'X', 'Y'], 'sales': [10, 20, 50]})\np = sales_pivot(df)\nassert p.loc['East', 'X'] == 30 and p.loc['East', 'Y'] == 0 and p.loc['West', 'Y'] == 50\n"
     },
     {
@@ -248,8 +248,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.melt(df, id_vars=['city'], var_name='month', value_name='temp')`.",
-      "starter_code": "import pandas as pd\n\ndef melt_months(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef melt_months(df: pd.DataFrame) -> pd.DataFrame:\n    return pd.melt(df, id_vars=['city'], var_name='month', value_name='temp')\n",
+      "starter_code": "import pandas as pd\n\ndef melt_months(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    w = pd.DataFrame({\"city\": [\"Sofia\", \"NYC\"], \"Jan\": [1, 2], \"Feb\": [4, 5]})\n    print(melt_months(w))\n",
+      "solution_code": "import pandas as pd\n\ndef melt_months(df: pd.DataFrame) -> pd.DataFrame:\n    return pd.melt(df, id_vars=['city'], var_name='month', value_name='temp')\n\n\nif __name__ == \"__main__\":\n    w = pd.DataFrame({\"city\": [\"Sofia\", \"NYC\"], \"Jan\": [1, 2], \"Feb\": [4, 5]})\n    print(melt_months(w))\n",
       "test_code": "import pandas as pd\nw = pd.DataFrame({'city': ['Sofia', 'NYC'], 'Jan': [1, 2], 'Feb': [4, 5]})\nout = melt_months(w)\nassert list(out.columns) == ['city', 'month', 'temp'] and len(out) == 4\n"
     },
     {
@@ -262,8 +262,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Data Wrangling",
       "hint": "`s.rolling(window=3, min_periods=1).mean()`.",
-      "starter_code": "import pandas as pd\n\ndef rolling_3(s: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef rolling_3(s: pd.Series) -> pd.Series:\n    return s.rolling(window=3, min_periods=1).mean()\n",
+      "starter_code": "import pandas as pd\n\ndef rolling_3(s: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(rolling_3(pd.Series([3.0, 6.0, 9.0, 12.0])))\n",
+      "solution_code": "import pandas as pd\n\ndef rolling_3(s: pd.Series) -> pd.Series:\n    return s.rolling(window=3, min_periods=1).mean()\n\n\nif __name__ == \"__main__\":\n    print(rolling_3(pd.Series([3.0, 6.0, 9.0, 12.0])))\n",
       "test_code": "import numpy as np, pandas as pd\nout = rolling_3(pd.Series([3.0, 6.0, 9.0, 12.0]))\nassert np.allclose(out, [3.0, 4.5, 6.0, 9.0])\n"
     },
     {
@@ -276,8 +276,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Data Wrangling",
       "hint": "Compute `corr = df.select_dtypes(include='number').corr().abs()`, ignore the diagonal (`i < j`), and pick the max pair.",
-      "starter_code": "import pandas as pd\n\ndef strongest_pair(df: pd.DataFrame) -> tuple[str, str]:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef strongest_pair(df: pd.DataFrame) -> tuple[str, str]:\n    corr = df.select_dtypes(include='number').corr().abs()\n    cols = list(corr.columns)\n    best_pair = (cols[0], cols[1])\n    best_val = -1.0\n    for i in range(len(cols)):\n        for j in range(i + 1, len(cols)):\n            val = float(corr.iloc[i, j])\n            if val > best_val:\n                best_val = val\n                best_pair = tuple(sorted((cols[i], cols[j])))\n    return best_pair\n",
+      "starter_code": "import pandas as pd\n\ndef strongest_pair(df: pd.DataFrame) -> tuple[str, str]:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [2, 4, 6, 8], \"c\": [5, 1, 6, 2]})\n    print(strongest_pair(df))\n",
+      "solution_code": "import pandas as pd\n\ndef strongest_pair(df: pd.DataFrame) -> tuple[str, str]:\n    corr = df.select_dtypes(include='number').corr().abs()\n    cols = list(corr.columns)\n    best_pair = (cols[0], cols[1])\n    best_val = -1.0\n    for i in range(len(cols)):\n        for j in range(i + 1, len(cols)):\n            val = float(corr.iloc[i, j])\n            if val > best_val:\n                best_val = val\n                best_pair = tuple(sorted((cols[i], cols[j])))\n    return best_pair\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"a\": [1, 2, 3, 4], \"b\": [2, 4, 6, 8], \"c\": [5, 1, 6, 2]})\n    print(strongest_pair(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'a': [1, 2, 3, 4], 'b': [2, 4, 6, 8], 'c': [5, 1, 6, 2]})\nassert strongest_pair(df) == ('a', 'b')\ndf_neg = pd.DataFrame({'x': [1, 2, 3, 4], 'y': [1, 3, 2, 4], 'z': [-2, -4, -6, -8]})\nassert strongest_pair(df_neg) == ('x', 'z')\n"
     },
     {
@@ -290,8 +290,8 @@
       "topic": "Series & DataFrames",
       "source": "Pandas Data Wrangling",
       "hint": "Use `out = df.copy()` and `out['passed'] = np.where(out['score'] >= cutoff, 'pass', 'fail')`.",
-      "starter_code": "import numpy as np\nimport pandas as pd\n\ndef label_pass_fail(df: pd.DataFrame, cutoff: float = 60.0) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import numpy as np\nimport pandas as pd\n\ndef label_pass_fail(df: pd.DataFrame, cutoff: float = 60.0) -> pd.DataFrame:\n    out = df.copy()\n    out['passed'] = np.where(out['score'] >= cutoff, 'pass', 'fail')\n    return out\n",
+      "starter_code": "import numpy as np\nimport pandas as pd\n\ndef label_pass_fail(df: pd.DataFrame, cutoff: float = 60.0) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"student\": [\"A\", \"B\", \"C\"], \"score\": [55.0, 60.0, 92.0]})\n    print(label_pass_fail(df, 60.0))\n",
+      "solution_code": "import numpy as np\nimport pandas as pd\n\ndef label_pass_fail(df: pd.DataFrame, cutoff: float = 60.0) -> pd.DataFrame:\n    out = df.copy()\n    out['passed'] = np.where(out['score'] >= cutoff, 'pass', 'fail')\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"student\": [\"A\", \"B\", \"C\"], \"score\": [55.0, 60.0, 92.0]})\n    print(label_pass_fail(df, 60.0))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'student': ['A', 'B', 'C'], 'score': [55.0, 60.0, 92.0]})\nout = label_pass_fail(df, 60.0)\nassert list(out['passed']) == ['fail', 'pass', 'pass']\nassert 'passed' not in df.columns\n"
     },
     {
@@ -304,8 +304,8 @@
       "topic": "Series & DataFrames",
       "source": "Pandas Data Wrangling",
       "hint": "`{str(k): round(float(v), 4) for k, v in s.value_counts(normalize=True).items()}`.",
-      "starter_code": "import pandas as pd\n\ndef class_proportions(s: pd.Series) -> dict[str, float]:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef class_proportions(s: pd.Series) -> dict[str, float]:\n    return {str(k): round(float(v), 4) for k, v in s.value_counts(normalize=True).items()}\n",
+      "starter_code": "import pandas as pd\n\ndef class_proportions(s: pd.Series) -> dict[str, float]:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(class_proportions(pd.Series([\"cat\", \"dog\", \"cat\", \"cat\"])))\n",
+      "solution_code": "import pandas as pd\n\ndef class_proportions(s: pd.Series) -> dict[str, float]:\n    return {str(k): round(float(v), 4) for k, v in s.value_counts(normalize=True).items()}\n\n\nif __name__ == \"__main__\":\n    print(class_proportions(pd.Series([\"cat\", \"dog\", \"cat\", \"cat\"])))\n",
       "test_code": "import math, pandas as pd\nout = class_proportions(pd.Series(['cat', 'dog', 'cat', 'cat']))\nassert set(out.keys()) == {'cat', 'dog'} and math.isclose(out['cat'], 0.75) and math.isclose(out['dog'], 0.25)\n"
     },
     {
@@ -318,8 +318,8 @@
       "topic": "Filtering & .loc/.iloc",
       "source": "Pandas Data Wrangling",
       "hint": "`mask = df['region'].isin(regions) & df['price'].between(lo, hi)` then `df.loc[mask].reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef filter_active_range(df: pd.DataFrame, regions: list[str], lo: float, hi: float) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef filter_active_range(df: pd.DataFrame, regions: list[str], lo: float, hi: float) -> pd.DataFrame:\n    mask = df['region'].isin(regions) & df['price'].between(lo, hi)\n    return df.loc[mask].reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef filter_active_range(df: pd.DataFrame, regions: list[str], lo: float, hi: float) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3, 4], \"region\": [\"EU\", \"US\", \"APAC\", \"EU\"], \"price\": [10, 50, 25, 100]})\n    print(filter_active_range(df, [\"EU\", \"US\"], 10, 60))\n",
+      "solution_code": "import pandas as pd\n\ndef filter_active_range(df: pd.DataFrame, regions: list[str], lo: float, hi: float) -> pd.DataFrame:\n    mask = df['region'].isin(regions) & df['price'].between(lo, hi)\n    return df.loc[mask].reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"id\": [1, 2, 3, 4], \"region\": [\"EU\", \"US\", \"APAC\", \"EU\"], \"price\": [10, 50, 25, 100]})\n    print(filter_active_range(df, [\"EU\", \"US\"], 10, 60))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'id': [1, 2, 3, 4], 'region': ['EU', 'US', 'APAC', 'EU'], 'price': [10, 50, 25, 100]})\nout = filter_active_range(df, ['EU', 'US'], 10, 60)\nassert list(out['id']) == [1, 2] and list(out.index) == [0, 1]\n"
     },
     {
@@ -332,8 +332,8 @@
       "topic": "Filtering & .loc/.iloc",
       "source": "Pandas Practice",
       "hint": "Find `num_cols = out.select_dtypes(include='number').columns` and apply `out[num_cols] = out[num_cols].clip(lower=lower, upper=upper)`.",
-      "starter_code": "import pandas as pd\n\ndef clip_numeric_columns(df: pd.DataFrame, lower: float, upper: float) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef clip_numeric_columns(df: pd.DataFrame, lower: float, upper: float) -> pd.DataFrame:\n    out = df.copy()\n    num_cols = out.select_dtypes(include='number').columns\n    out[num_cols] = out[num_cols].clip(lower=lower, upper=upper)\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef clip_numeric_columns(df: pd.DataFrame, lower: float, upper: float) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"name\": [\"x\", \"y\"], \"a\": [-5.0, 20.0], \"b\": [3.0, 99.0]})\n    print(clip_numeric_columns(df, 0.0, 10.0))\n",
+      "solution_code": "import pandas as pd\n\ndef clip_numeric_columns(df: pd.DataFrame, lower: float, upper: float) -> pd.DataFrame:\n    out = df.copy()\n    num_cols = out.select_dtypes(include='number').columns\n    out[num_cols] = out[num_cols].clip(lower=lower, upper=upper)\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"name\": [\"x\", \"y\"], \"a\": [-5.0, 20.0], \"b\": [3.0, 99.0]})\n    print(clip_numeric_columns(df, 0.0, 10.0))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'name': ['x', 'y'], 'a': [-5.0, 20.0], 'b': [3.0, 99.0]})\nout = clip_numeric_columns(df, 0.0, 10.0)\nassert list(out['a']) == [0.0, 10.0] and list(out['b']) == [3.0, 10.0]\nassert list(out['name']) == ['x', 'y'] and df.loc[0, 'a'] == -5.0\n"
     },
     {
@@ -346,8 +346,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Practice",
       "hint": "`out[val_col] = out[val_col].fillna(out.groupby(group_col)[val_col].transform('median'))`.",
-      "starter_code": "import pandas as pd\n\ndef impute_group_median(df: pd.DataFrame, group_col: str, val_col: str) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef impute_group_median(df: pd.DataFrame, group_col: str, val_col: str) -> pd.DataFrame:\n    out = df.copy()\n    medians = out.groupby(group_col)[val_col].transform('median')\n    out[val_col] = out[val_col].fillna(medians)\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef impute_group_median(df: pd.DataFrame, group_col: str, val_col: str) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"species\": [\"A\", \"A\", \"A\", \"B\", \"B\", \"B\"], \"mass\": [10.0, 14.0, float(\"nan\"), 100.0, 120.0, float(\"nan\")]})\n    print(impute_group_median(df, \"species\", \"mass\"))\n",
+      "solution_code": "import pandas as pd\n\ndef impute_group_median(df: pd.DataFrame, group_col: str, val_col: str) -> pd.DataFrame:\n    out = df.copy()\n    medians = out.groupby(group_col)[val_col].transform('median')\n    out[val_col] = out[val_col].fillna(medians)\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"species\": [\"A\", \"A\", \"A\", \"B\", \"B\", \"B\"], \"mass\": [10.0, 14.0, float(\"nan\"), 100.0, 120.0, float(\"nan\")]})\n    print(impute_group_median(df, \"species\", \"mass\"))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'species': ['A', 'A', 'A', 'B', 'B', 'B'], 'mass': [10.0, 14.0, np.nan, 100.0, 120.0, np.nan]})\nout = impute_group_median(df, 'species', 'mass')\nassert list(out['mass']) == [10.0, 14.0, 12.0, 100.0, 120.0, 110.0]\nassert pd.isna(df.loc[2, 'mass'])\n"
     },
     {
@@ -360,8 +360,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Data Wrangling",
       "hint": "Call `s.ffill(limit=limit)`.",
-      "starter_code": "import pandas as pd\n\ndef ffill_limited(s: pd.Series, limit: int = 2) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef ffill_limited(s: pd.Series, limit: int = 2) -> pd.Series:\n    return s.ffill(limit=limit)\n",
+      "starter_code": "import pandas as pd\n\ndef ffill_limited(s: pd.Series, limit: int = 2) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    s = pd.Series([5.0, float(\"nan\"), float(\"nan\"), float(\"nan\"), 9.0])\n    print(ffill_limited(s, limit=2))\n",
+      "solution_code": "import pandas as pd\n\ndef ffill_limited(s: pd.Series, limit: int = 2) -> pd.Series:\n    return s.ffill(limit=limit)\n\n\nif __name__ == \"__main__\":\n    s = pd.Series([5.0, float(\"nan\"), float(\"nan\"), float(\"nan\"), 9.0])\n    print(ffill_limited(s, limit=2))\n",
       "test_code": "import numpy as np, pandas as pd\ns = pd.Series([5.0, np.nan, np.nan, np.nan, 9.0])\nout = ffill_limited(s, limit=2)\nassert out.iloc[1] == 5.0 and out.iloc[2] == 5.0 and pd.isna(out.iloc[3]) and out.iloc[4] == 9.0\n"
     },
     {
@@ -374,8 +374,8 @@
       "topic": "Cleaning & Missing Data",
       "source": "Pandas Practice",
       "hint": "`keep = df.isna().mean() <= max_missing_frac` then `df.loc[:, keep].copy()`.",
-      "starter_code": "import pandas as pd\n\ndef drop_sparse_columns(df: pd.DataFrame, max_missing_frac: float) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef drop_sparse_columns(df: pd.DataFrame, max_missing_frac: float) -> pd.DataFrame:\n    keep = df.isna().mean() <= max_missing_frac\n    return df.loc[:, keep].copy()\n",
+      "starter_code": "import pandas as pd\n\ndef drop_sparse_columns(df: pd.DataFrame, max_missing_frac: float) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"ok\": [1, 2, 3, 4], \"half\": [1, float(\"nan\"), 3, float(\"nan\")], \"bad\": [float(\"nan\"), float(\"nan\"), float(\"nan\"), 1]})\n    print(drop_sparse_columns(df, 0.5))\n",
+      "solution_code": "import pandas as pd\n\ndef drop_sparse_columns(df: pd.DataFrame, max_missing_frac: float) -> pd.DataFrame:\n    keep = df.isna().mean() <= max_missing_frac\n    return df.loc[:, keep].copy()\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"ok\": [1, 2, 3, 4], \"half\": [1, float(\"nan\"), 3, float(\"nan\")], \"bad\": [float(\"nan\"), float(\"nan\"), float(\"nan\"), 1]})\n    print(drop_sparse_columns(df, 0.5))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'ok': [1, 2, 3, 4], 'half': [1, np.nan, 3, np.nan], 'bad': [np.nan, np.nan, np.nan, 1]})\nout = drop_sparse_columns(df, 0.5)\nassert list(out.columns) == ['ok', 'half']\n"
     },
     {
@@ -388,8 +388,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Data Wrangling",
       "hint": "`df.sort_values([group_col, val_col], ascending=[True, False]).groupby(group_col, sort=False).head(n).reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef top_n_per_group(df: pd.DataFrame, group_col: str, val_col: str, n: int) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef top_n_per_group(df: pd.DataFrame, group_col: str, val_col: str, n: int) -> pd.DataFrame:\n    return (\n        df.sort_values([group_col, val_col], ascending=[True, False])\n        .groupby(group_col, sort=False)\n        .head(n)\n        .reset_index(drop=True)\n    )\n",
+      "starter_code": "import pandas as pd\n\ndef top_n_per_group(df: pd.DataFrame, group_col: str, val_col: str, n: int) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"dept\": [\"eng\", \"eng\", \"eng\", \"ops\", \"ops\"], \"emp\": [\"a\", \"b\", \"c\", \"d\", \"e\"], \"sal\": [100, 150, 120, 80, 95]})\n    print(top_n_per_group(df, \"dept\", \"sal\", 2))\n",
+      "solution_code": "import pandas as pd\n\ndef top_n_per_group(df: pd.DataFrame, group_col: str, val_col: str, n: int) -> pd.DataFrame:\n    return (\n        df.sort_values([group_col, val_col], ascending=[True, False])\n        .groupby(group_col, sort=False)\n        .head(n)\n        .reset_index(drop=True)\n    )\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"dept\": [\"eng\", \"eng\", \"eng\", \"ops\", \"ops\"], \"emp\": [\"a\", \"b\", \"c\", \"d\", \"e\"], \"sal\": [100, 150, 120, 80, 95]})\n    print(top_n_per_group(df, \"dept\", \"sal\", 2))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'dept': ['eng', 'eng', 'eng', 'ops', 'ops'], 'emp': ['a', 'b', 'c', 'd', 'e'], 'sal': [100, 150, 120, 80, 95]})\nout = top_n_per_group(df, 'dept', 'sal', 2)\nassert list(out['emp']) == ['b', 'c', 'e', 'd']\n"
     },
     {
@@ -402,8 +402,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Data Wrangling",
       "hint": "`df.groupby(group_col).filter(lambda g: len(g) >= min_rows).reset_index(drop=True)`.",
-      "starter_code": "import pandas as pd\n\ndef keep_large_groups(df: pd.DataFrame, group_col: str, min_rows: int) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef keep_large_groups(df: pd.DataFrame, group_col: str, min_rows: int) -> pd.DataFrame:\n    return df.groupby(group_col).filter(lambda g: len(g) >= min_rows).reset_index(drop=True)\n",
+      "starter_code": "import pandas as pd\n\ndef keep_large_groups(df: pd.DataFrame, group_col: str, min_rows: int) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"grp\": [\"A\", \"B\", \"A\", \"C\", \"A\"], \"val\": [1, 2, 3, 4, 5]})\n    print(keep_large_groups(df, \"grp\", 2))\n",
+      "solution_code": "import pandas as pd\n\ndef keep_large_groups(df: pd.DataFrame, group_col: str, min_rows: int) -> pd.DataFrame:\n    return df.groupby(group_col).filter(lambda g: len(g) >= min_rows).reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"grp\": [\"A\", \"B\", \"A\", \"C\", \"A\"], \"val\": [1, 2, 3, 4, 5]})\n    print(keep_large_groups(df, \"grp\", 2))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'grp': ['A', 'B', 'A', 'C', 'A'], 'val': [1, 2, 3, 4, 5]})\nout = keep_large_groups(df, 'grp', 2)\nassert list(out['val']) == [1, 3, 5] and list(out['grp']) == ['A', 'A', 'A']\n"
     },
     {
@@ -416,8 +416,8 @@
       "topic": "GroupBy & Aggregation",
       "source": "Pandas Practice",
       "hint": "Use `out.groupby('team')['points'].cumsum()` and `out.groupby('team')['points'].rank(ascending=False, method='dense').astype(int)`.",
-      "starter_code": "import pandas as pd\n\ndef add_group_cumsum_and_rank(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef add_group_cumsum_and_rank(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.sort_values(['team', 'day']).reset_index(drop=True)\n    out['cum_points'] = out.groupby('team')['points'].cumsum()\n    out['day_rank'] = out.groupby('team')['points'].rank(ascending=False, method='dense').astype(int)\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef add_group_cumsum_and_rank(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"team\": [\"T1\", \"T1\", \"T1\", \"T2\"], \"day\": [2, 1, 3, 1], \"points\": [20, 10, 20, 5]})\n    print(add_group_cumsum_and_rank(df))\n",
+      "solution_code": "import pandas as pd\n\ndef add_group_cumsum_and_rank(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.sort_values(['team', 'day']).reset_index(drop=True)\n    out['cum_points'] = out.groupby('team')['points'].cumsum()\n    out['day_rank'] = out.groupby('team')['points'].rank(ascending=False, method='dense').astype(int)\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"team\": [\"T1\", \"T1\", \"T1\", \"T2\"], \"day\": [2, 1, 3, 1], \"points\": [20, 10, 20, 5]})\n    print(add_group_cumsum_and_rank(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'team': ['T1', 'T1', 'T1', 'T2'], 'day': [2, 1, 3, 1], 'points': [20, 10, 20, 5]})\nout = add_group_cumsum_and_rank(df)\nt1 = out[out['team'] == 'T1']\nassert list(t1['cum_points']) == [10, 30, 50]\nassert list(t1['day_rank']) == [2, 1, 1]\n"
     },
     {
@@ -430,8 +430,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Practice",
       "hint": "`tokens = df['tags'].fillna('').str.split(',').explode().str.strip()`, filter `tokens != ''`, then `.value_counts()`.",
-      "starter_code": "import pandas as pd\n\ndef count_tags(df: pd.DataFrame) -> dict[str, int]:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef count_tags(df: pd.DataFrame) -> dict[str, int]:\n    tokens = df['tags'].fillna('').str.split(',').explode().str.strip()\n    tokens = tokens[tokens != '']\n    return {str(k): int(v) for k, v in tokens.value_counts().items()}\n",
+      "starter_code": "import pandas as pd\n\ndef count_tags(df: pd.DataFrame) -> dict[str, int]:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"tags\": [\"ml, python\", \" python , numpy \", None, \"\"]})\n    print(count_tags(df))\n",
+      "solution_code": "import pandas as pd\n\ndef count_tags(df: pd.DataFrame) -> dict[str, int]:\n    tokens = df['tags'].fillna('').str.split(',').explode().str.strip()\n    tokens = tokens[tokens != '']\n    return {str(k): int(v) for k, v in tokens.value_counts().items()}\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"tags\": [\"ml, python\", \" python , numpy \", None, \"\"]})\n    print(count_tags(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'tags': ['ml, python', ' python , numpy ', None, '']})\nassert count_tags(df) == {'python': 2, 'ml': 1, 'numpy': 1}\n"
     },
     {
@@ -444,8 +444,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).astype(str)`.",
-      "starter_code": "import pandas as pd\n\ndef assign_quartiles(s: pd.Series) -> pd.Series:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef assign_quartiles(s: pd.Series) -> pd.Series:\n    return pd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).astype(str)\n",
+      "starter_code": "import pandas as pd\n\ndef assign_quartiles(s: pd.Series) -> pd.Series:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    print(assign_quartiles(pd.Series([10, 20, 30, 40, 50, 60, 70, 80])))\n",
+      "solution_code": "import pandas as pd\n\ndef assign_quartiles(s: pd.Series) -> pd.Series:\n    return pd.qcut(s, q=4, labels=['Q1', 'Q2', 'Q3', 'Q4']).astype(str)\n\n\nif __name__ == \"__main__\":\n    print(assign_quartiles(pd.Series([10, 20, 30, 40, 50, 60, 70, 80])))\n",
       "test_code": "import pandas as pd\nout = assign_quartiles(pd.Series([10, 20, 30, 40, 50, 60, 70, 80]))\nassert list(out) == ['Q1', 'Q1', 'Q2', 'Q2', 'Q3', 'Q3', 'Q4', 'Q4']\n"
     },
     {
@@ -458,8 +458,8 @@
       "topic": "Strings & Binning",
       "source": "Pandas Practice",
       "hint": "`pd.get_dummies(df, columns=cols, dtype=int)`.",
-      "starter_code": "import pandas as pd\n\ndef one_hot_encode(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef one_hot_encode(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:\n    return pd.get_dummies(df, columns=cols, dtype=int)\n",
+      "starter_code": "import pandas as pd\n\ndef one_hot_encode(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"x\": [1, 2], \"color\": [\"red\", \"blue\"]})\n    print(one_hot_encode(df, [\"color\"]))\n",
+      "solution_code": "import pandas as pd\n\ndef one_hot_encode(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:\n    return pd.get_dummies(df, columns=cols, dtype=int)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"x\": [1, 2], \"color\": [\"red\", \"blue\"]})\n    print(one_hot_encode(df, [\"color\"]))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'x': [1, 2], 'color': ['red', 'blue']})\nout = one_hot_encode(df, ['color'])\nassert 'color_red' in out.columns and 'color_blue' in out.columns\nassert list(out['color_red']) == [1, 0] and out['color_red'].dtype.kind in ('i', 'u')\n"
     },
     {
@@ -472,8 +472,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "Group `orders` by `'user_id'` summing `'amount'`, rename to `'total_spend'`, `pd.merge(..., how='left')`, and `.fillna(0.0)`.",
-      "starter_code": "import pandas as pd\n\ndef enrich_users_with_spend(users: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef enrich_users_with_spend(users: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    totals = orders.groupby('user_id', as_index=False)['amount'].sum().rename(columns={'amount': 'total_spend'})\n    out = pd.merge(users, totals, on='user_id', how='left').sort_values('user_id').reset_index(drop=True)\n    out['total_spend'] = out['total_spend'].fillna(0.0)\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef enrich_users_with_spend(users: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    u = pd.DataFrame({\"user_id\": [2, 1, 3], \"name\": [\"B\", \"A\", \"C\"]})\n    o = pd.DataFrame({\"user_id\": [1, 1, 3], \"amount\": [25.0, 15.0, 50.0]})\n    print(enrich_users_with_spend(u, o))\n",
+      "solution_code": "import pandas as pd\n\ndef enrich_users_with_spend(users: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    totals = orders.groupby('user_id', as_index=False)['amount'].sum().rename(columns={'amount': 'total_spend'})\n    out = pd.merge(users, totals, on='user_id', how='left').sort_values('user_id').reset_index(drop=True)\n    out['total_spend'] = out['total_spend'].fillna(0.0)\n    return out\n\n\nif __name__ == \"__main__\":\n    u = pd.DataFrame({\"user_id\": [2, 1, 3], \"name\": [\"B\", \"A\", \"C\"]})\n    o = pd.DataFrame({\"user_id\": [1, 1, 3], \"amount\": [25.0, 15.0, 50.0]})\n    print(enrich_users_with_spend(u, o))\n",
       "test_code": "import numpy as np, pandas as pd\nu = pd.DataFrame({'user_id': [2, 1, 3], 'name': ['B', 'A', 'C']})\no = pd.DataFrame({'user_id': [1, 1, 3], 'amount': [25.0, 15.0, 50.0]})\nout = enrich_users_with_spend(u, o)\nassert list(out['user_id']) == [1, 2, 3]\nassert np.allclose(out['total_spend'], [40.0, 0.0, 50.0])\n"
     },
     {
@@ -486,8 +486,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Practice",
       "hint": "`pd.merge(events, lookup, on='code', how='left', validate='m:1')`.",
-      "starter_code": "import pandas as pd\n\ndef safe_lookup_merge(events: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef safe_lookup_merge(events: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:\n    return pd.merge(events, lookup, on='code', how='left', validate='m:1')\n",
+      "starter_code": "import pandas as pd\n\ndef safe_lookup_merge(events: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    ev = pd.DataFrame({\"event_id\": [1, 2], \"code\": [\"A\", \"A\"]})\n    lk = pd.DataFrame({\"code\": [\"A\", \"B\"], \"label\": [\"Alpha\", \"Beta\"]})\n    print(safe_lookup_merge(ev, lk))\n",
+      "solution_code": "import pandas as pd\n\ndef safe_lookup_merge(events: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:\n    return pd.merge(events, lookup, on='code', how='left', validate='m:1')\n\n\nif __name__ == \"__main__\":\n    ev = pd.DataFrame({\"event_id\": [1, 2], \"code\": [\"A\", \"A\"]})\n    lk = pd.DataFrame({\"code\": [\"A\", \"B\"], \"label\": [\"Alpha\", \"Beta\"]})\n    print(safe_lookup_merge(ev, lk))\n",
       "test_code": "import pandas as pd\nev = pd.DataFrame({'event_id': [1, 2], 'code': ['A', 'A']})\nlk_ok = pd.DataFrame({'code': ['A', 'B'], 'label': ['Alpha', 'Beta']})\nout = safe_lookup_merge(ev, lk_ok)\nassert list(out['label']) == ['Alpha', 'Alpha']\nlk_bad = pd.DataFrame({'code': ['A', 'A'], 'label': ['Alpha', 'Dup']})\nraised = False\ntry:\n    safe_lookup_merge(ev, lk_bad)\nexcept pd.errors.MergeError:\n    raised = True\nassert raised is True\n"
     },
     {
@@ -500,8 +500,8 @@
       "topic": "Merging & Reshaping",
       "source": "Pandas Data Wrangling",
       "hint": "`pd.crosstab(df[row_col], df[col_col], normalize='index').round(4)`.",
-      "starter_code": "import pandas as pd\n\ndef row_normalized_crosstab(df: pd.DataFrame, row_col: str, col_col: str) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef row_normalized_crosstab(df: pd.DataFrame, row_col: str, col_col: str) -> pd.DataFrame:\n    return pd.crosstab(df[row_col], df[col_col], normalize='index').round(4)\n",
+      "starter_code": "import pandas as pd\n\ndef row_normalized_crosstab(df: pd.DataFrame, row_col: str, col_col: str) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"plan\": [\"free\", \"free\", \"pro\", \"pro\"], \"churn\": [\"yes\", \"no\", \"no\", \"no\"]})\n    print(row_normalized_crosstab(df, \"plan\", \"churn\"))\n",
+      "solution_code": "import pandas as pd\n\ndef row_normalized_crosstab(df: pd.DataFrame, row_col: str, col_col: str) -> pd.DataFrame:\n    return pd.crosstab(df[row_col], df[col_col], normalize='index').round(4)\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"plan\": [\"free\", \"free\", \"pro\", \"pro\"], \"churn\": [\"yes\", \"no\", \"no\", \"no\"]})\n    print(row_normalized_crosstab(df, \"plan\", \"churn\"))\n",
       "test_code": "import math, pandas as pd\ndf = pd.DataFrame({'plan': ['free', 'free', 'pro', 'pro'], 'churn': ['yes', 'no', 'no', 'no']})\nct = row_normalized_crosstab(df, 'plan', 'churn')\nassert math.isclose(ct.loc['free', 'yes'], 0.5) and math.isclose(ct.loc['pro', 'no'], 1.0)\n"
     },
     {
@@ -514,8 +514,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Data Wrangling",
       "hint": "Parse `dt = pd.to_datetime(out['timestamp'])`, then read `dt.dt.year`, `dt.dt.month`, and `dt.dt.dayofweek >= 5`.",
-      "starter_code": "import pandas as pd\n\ndef extract_date_features(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef extract_date_features(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    dt = pd.to_datetime(out['timestamp'])\n    out['year'] = dt.dt.year\n    out['month'] = dt.dt.month\n    out['is_weekend'] = dt.dt.dayofweek >= 5\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef extract_date_features(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"timestamp\": [\"2026-01-03 10:00\", \"2026-01-05 09:00\"]})\n    print(extract_date_features(df))\n",
+      "solution_code": "import pandas as pd\n\ndef extract_date_features(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.copy()\n    dt = pd.to_datetime(out['timestamp'])\n    out['year'] = dt.dt.year\n    out['month'] = dt.dt.month\n    out['is_weekend'] = dt.dt.dayofweek >= 5\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"timestamp\": [\"2026-01-03 10:00\", \"2026-01-05 09:00\"]})\n    print(extract_date_features(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'timestamp': ['2026-01-03 10:00', '2026-01-05 09:00']})\nout = extract_date_features(df)\nassert list(out['year']) == [2026, 2026] and list(out['month']) == [1, 1]\nassert list(out['is_weekend']) == [True, False]\n"
     },
     {
@@ -528,8 +528,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Data Wrangling",
       "hint": "Set datetime index, call `.resample('ME').sum().reset_index()`, then format `res['date'].dt.strftime('%Y-%m')`.",
-      "starter_code": "import pandas as pd\n\ndef monthly_totals(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef monthly_totals(df: pd.DataFrame) -> pd.DataFrame:\n    tmp = df.copy()\n    tmp['date'] = pd.to_datetime(tmp['date'])\n    res = tmp.set_index('date')['sales'].resample('ME').sum().reset_index()\n    res['month'] = res['date'].dt.strftime('%Y-%m')\n    return res[['month', 'sales']]\n",
+      "starter_code": "import pandas as pd\n\ndef monthly_totals(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"date\": [\"2026-01-05\", \"2026-01-20\", \"2026-02-10\"], \"sales\": [100, 50, 200]})\n    print(monthly_totals(df))\n",
+      "solution_code": "import pandas as pd\n\ndef monthly_totals(df: pd.DataFrame) -> pd.DataFrame:\n    tmp = df.copy()\n    tmp['date'] = pd.to_datetime(tmp['date'])\n    res = tmp.set_index('date')['sales'].resample('ME').sum().reset_index()\n    res['month'] = res['date'].dt.strftime('%Y-%m')\n    return res[['month', 'sales']]\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"date\": [\"2026-01-05\", \"2026-01-20\", \"2026-02-10\"], \"sales\": [100, 50, 200]})\n    print(monthly_totals(df))\n",
       "test_code": "import pandas as pd\ndf = pd.DataFrame({'date': ['2026-01-05', '2026-01-20', '2026-02-10'], 'sales': [100, 50, 200]})\nout = monthly_totals(df)\nassert list(out['month']) == ['2026-01', '2026-02']\nassert list(out['sales']) == [150, 200]\n"
     },
     {
@@ -542,8 +542,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Practice",
       "hint": "Sort by `['ticker', 'day']`, then use `g = out.groupby('ticker')['price']` with `g.shift(1)` and `g.pct_change()`.",
-      "starter_code": "import pandas as pd\n\ndef add_lag_and_pct_change(df: pd.DataFrame) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef add_lag_and_pct_change(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.sort_values(['ticker', 'day']).reset_index(drop=True)\n    g = out.groupby('ticker')['price']\n    out['prev_price'] = g.shift(1)\n    out['ret'] = g.pct_change()\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef add_lag_and_pct_change(df: pd.DataFrame) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"ticker\": [\"B\", \"A\", \"A\", \"B\"], \"day\": [2, 1, 2, 1], \"price\": [110.0, 10.0, 15.0, 100.0]})\n    print(add_lag_and_pct_change(df))\n",
+      "solution_code": "import pandas as pd\n\ndef add_lag_and_pct_change(df: pd.DataFrame) -> pd.DataFrame:\n    out = df.sort_values(['ticker', 'day']).reset_index(drop=True)\n    g = out.groupby('ticker')['price']\n    out['prev_price'] = g.shift(1)\n    out['ret'] = g.pct_change()\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"ticker\": [\"B\", \"A\", \"A\", \"B\"], \"day\": [2, 1, 2, 1], \"price\": [110.0, 10.0, 15.0, 100.0]})\n    print(add_lag_and_pct_change(df))\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'ticker': ['B', 'A', 'A', 'B'], 'day': [2, 1, 2, 1], 'price': [110.0, 10.0, 15.0, 100.0]})\nout = add_lag_and_pct_change(df)\na = out[out['ticker'] == 'A'].reset_index(drop=True)\nb = out[out['ticker'] == 'B'].reset_index(drop=True)\nassert pd.isna(a.loc[0, 'prev_price']) and a.loc[1, 'prev_price'] == 10.0 and np.isclose(a.loc[1, 'ret'], 0.5)\nassert pd.isna(b.loc[0, 'prev_price']) and b.loc[1, 'prev_price'] == 100.0 and np.isclose(b.loc[1, 'ret'], 0.1)\n"
     },
     {
@@ -556,8 +556,8 @@
       "topic": "Time Series & EDA",
       "source": "Pandas Practice",
       "hint": "Loop over columns using `pd.api.types.is_integer_dtype`, `is_float_dtype`, and `is_string_dtype`/`is_object_dtype`.",
-      "starter_code": "import pandas as pd\n\ndef optimize_memory(df: pd.DataFrame, cat_threshold: float = 0.5) -> pd.DataFrame:\n    pass\n",
-      "solution_code": "import pandas as pd\n\ndef optimize_memory(df: pd.DataFrame, cat_threshold: float = 0.5) -> pd.DataFrame:\n    out = df.copy()\n    n = len(out)\n    for col in out.columns:\n        s = out[col]\n        if pd.api.types.is_integer_dtype(s):\n            out[col] = pd.to_numeric(s, downcast='integer')\n        elif pd.api.types.is_float_dtype(s):\n            out[col] = pd.to_numeric(s, downcast='float')\n        elif (pd.api.types.is_string_dtype(s) or pd.api.types.is_object_dtype(s)) and n > 0:\n            if s.nunique() / n <= cat_threshold:\n                out[col] = s.astype('category')\n    return out\n",
+      "starter_code": "import pandas as pd\n\ndef optimize_memory(df: pd.DataFrame, cat_threshold: float = 0.5) -> pd.DataFrame:\n    # write your code here\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"small_int\": [1, 2, 3, 4], \"val\": [1.5, 2.5, 3.5, 4.5], \"grp\": [\"a\", \"b\", \"a\", \"b\"], \"uid\": [\"u1\", \"u2\", \"u3\", \"u4\"]})\n    out = optimize_memory(df, cat_threshold=0.5)\n    print(out.dtypes if out is not None else out)\n",
+      "solution_code": "import pandas as pd\n\ndef optimize_memory(df: pd.DataFrame, cat_threshold: float = 0.5) -> pd.DataFrame:\n    out = df.copy()\n    n = len(out)\n    for col in out.columns:\n        s = out[col]\n        if pd.api.types.is_integer_dtype(s):\n            out[col] = pd.to_numeric(s, downcast='integer')\n        elif pd.api.types.is_float_dtype(s):\n            out[col] = pd.to_numeric(s, downcast='float')\n        elif (pd.api.types.is_string_dtype(s) or pd.api.types.is_object_dtype(s)) and n > 0:\n            if s.nunique() / n <= cat_threshold:\n                out[col] = s.astype('category')\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.DataFrame({\"small_int\": [1, 2, 3, 4], \"val\": [1.5, 2.5, 3.5, 4.5], \"grp\": [\"a\", \"b\", \"a\", \"b\"], \"uid\": [\"u1\", \"u2\", \"u3\", \"u4\"]})\n    out = optimize_memory(df, cat_threshold=0.5)\n    print(out.dtypes if out is not None else out)\n",
       "test_code": "import numpy as np, pandas as pd\ndf = pd.DataFrame({'small_int': np.array([1, 2, 3, 4], dtype='int64'), 'val': np.array([1.5, 2.5, 3.5, 4.5], dtype='float64'), 'grp': ['a', 'b', 'a', 'b'], 'uid': ['u1', 'u2', 'u3', 'u4']})\nout = optimize_memory(df, cat_threshold=0.5)\nassert out['small_int'].dtype.itemsize < 8\nassert out['val'].dtype.itemsize < 8\nassert isinstance(out['grp'].dtype, pd.CategoricalDtype)\nassert not isinstance(out['uid'].dtype, pd.CategoricalDtype)\n"
     }
   ]

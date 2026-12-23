@@ -293,10 +293,47 @@ MATPLOTLIB_DRILLS: list[dict] = [
 ]
 
 
+PREVIEW_MAINS: dict[str, str] = {
+    "mpl-001": 'if __name__ == "__main__":\n    fig = plot_sine()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-002": 'if __name__ == "__main__":\n    fig = plot_trig()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-003": 'if __name__ == "__main__":\n    x = np.arange(10)\n    fig = plot_band(x, np.linspace(1, 5, 10), np.full(10, 0.4), 3.0)\n    if fig is not None:\n        plt.show()\n',
+    "mpl-004": 'if __name__ == "__main__":\n    fig = plot_labeled_bars(["LR", "RF", "XGB"], [88.5, 92.0, 94.2])\n    if fig is not None:\n        plt.show()\n',
+    "mpl-005": 'if __name__ == "__main__":\n    fig = plot_stacked_bars(["Run1", "Run2"], np.array([10, 20]), np.array([5, 8]))\n    if fig is not None:\n        plt.show()\n',
+    "mpl-006": 'if __name__ == "__main__":\n    rng = np.random.default_rng(0)\n    fig = plot_density_hist(rng.normal(size=500), bins=15)\n    if fig is not None:\n        plt.show()\n',
+    "mpl-007": 'if __name__ == "__main__":\n    x = np.linspace(0, 10, 30)\n    fig = plot_colored_scatter(x, np.sin(x), x ** 2)\n    if fig is not None:\n        plt.show()\n',
+    "mpl-008": 'if __name__ == "__main__":\n    m = np.array([[1.0, -0.5, 0.2], [-0.5, 1.0, -0.7], [0.2, -0.7, 1.0]])\n    fig = plot_corr_matrix(m)\n    if fig is not None:\n        plt.show()\n',
+    "mpl-009": 'if __name__ == "__main__":\n    fig = plot_bubbles(np.array([1, 2, 3, 4]), np.array([2, 1, 3, 2.5]), np.array([1.0, 3.0, 6.0, 2.0]))\n    if fig is not None:\n        plt.show()\n',
+    "mpl-010": 'if __name__ == "__main__":\n    fig = plot_2x2_grid()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-011": 'if __name__ == "__main__":\n    fig = plot_mosaic_layout()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-012": 'if __name__ == "__main__":\n    x = np.arange(10)\n    fig = plot_dual_axis(x, np.linspace(1, 0.1, 10), np.linspace(0.01, 0.001, 10))\n    if fig is not None:\n        plt.show()\n',
+    "mpl-013": 'if __name__ == "__main__":\n    fig = plot_despined(np.arange(6), np.arange(6) ** 2)\n    if fig is not None:\n        plt.show()\n',
+    "mpl-014": 'if __name__ == "__main__":\n    fig = plot_accuracy_pct(np.arange(1, 6), np.array([0.6, 0.72, 0.81, 0.88, 0.93]))\n    if fig is not None:\n        plt.show()\n',
+    "mpl-015": 'if __name__ == "__main__":\n    fig = plot_with_badge(np.arange(10), np.arange(10) * 100, "n=10")\n    if fig is not None:\n        plt.show()\n',
+    "mpl-016": 'if __name__ == "__main__":\n    x = np.arange(5)\n    fig = plot_direct_labels(x, {"Model A": np.array([1, 2, 3, 4, 5]), "Model B": np.array([1, 1.5, 2, 2.2, 2.5])})\n    if fig is not None:\n        plt.show()\n',
+    "mpl-017": 'if __name__ == "__main__":\n    x = np.linspace(0, 6, 60)\n    fig = annotate_peak(x, np.sin(x))\n    if fig is not None:\n        plt.show()\n',
+    "mpl-018": 'if __name__ == "__main__":\n    fig = plot_3d_bowl()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-019": 'if __name__ == "__main__":\n    fig = plot_contours()\n    if fig is not None:\n        plt.show()\n',
+    "mpl-020": 'if __name__ == "__main__":\n    fig = plot_with_scoped_theme(np.arange(6), np.arange(6) ** 2)\n    if fig is not None:\n        plt.show()\n',
+}
+
+
 def main() -> None:
+    drills_out: list[dict] = []
+    for item in MATPLOTLIB_DRILLS:
+        preview = PREVIEW_MAINS[item["id"]]
+        starter = item["starter_code"].replace(
+            "    pass\n", "    # write your code here\n    pass\n", 1
+        )
+        drills_out.append(
+            {
+                **item,
+                "starter_code": starter.rstrip() + "\n\n\n" + preview,
+                "solution_code": item["solution_code"].rstrip() + "\n\n\n" + preview,
+            }
+        )
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps({"drills": MATPLOTLIB_DRILLS}, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(MATPLOTLIB_DRILLS)} Matplotlib drills to {OUT_PATH}")
+    OUT_PATH.write_text(json.dumps({"drills": drills_out}, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {len(drills_out)} Matplotlib drills to {OUT_PATH}")
 
 
 if __name__ == "__main__":
