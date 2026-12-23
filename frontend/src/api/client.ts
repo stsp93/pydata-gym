@@ -11,6 +11,9 @@ import type {
   LessonProgress,
   PredictSubmitResponse,
 } from "../types/api";
+import { staticApi } from "./staticClient";
+
+export const IS_STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "true";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -24,7 +27,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       if (typeof body.detail === "string") {
         detail = body.detail;
       } else if (Array.isArray(body.detail)) {
-        detail = body.detail.map((d: { msg?: string; loc?: string[] }) => `${(d.loc ?? []).join(".")}: ${d.msg ?? ""}`).join("; ");
+        detail = body.detail
+          .map((d: { msg?: string; loc?: string[] }) => `${(d.loc ?? []).join(".")}: ${d.msg ?? ""}`)
+          .join("; ");
       }
     } catch {
       // ignore non-json error body
@@ -34,7 +39,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
+const httpApi = {
   getHealth: () => request<HealthResponse>("/api/health"),
 
   getCurriculum: () => request<CurriculumResponse>("/api/curriculum"),
@@ -106,3 +111,5 @@ export const api = {
       body: JSON.stringify({ code, compare_reference: compareReference }),
     }),
 };
+
+export const api = IS_STATIC_DEMO ? staticApi : httpApi;

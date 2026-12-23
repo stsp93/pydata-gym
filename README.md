@@ -2,6 +2,12 @@
 
 A local-first interactive learning workbench for **Python for Developers → NumPy → Pandas → Matplotlib → Scikit-learn** through hands-on coding, mechanism-first explanations, curated local datasets, and **321 interactive exercises** (**41 full lessons** + **280 Practice Gym drills**).
 
+**[LIVE DEMO](https://stsp93.github.io/pydata-gym/)**
+
+<a href="https://stsp93.github.io/pydata-gym/">
+  <img src="docs/demo-preview.png" alt="Python for ML Live Demo" width="720" />
+</a>
+
 > **Assumed background:** Track 1 (*Python for Developers*) is designed as a fast-track for engineers already comfortable with another language (C/C++, Java, C#, JavaScript/TypeScript, PHP, or Go). It assumes familiarity with variables, conditionals, loops, and functions and jumps straight into Python's object reference model, idioms, and data-prep tooling.
 
 ## Prerequisites
@@ -76,6 +82,25 @@ npm run dev
 Then open **http://127.0.0.1:5173** in your browser.
 - Vite proxies `/api` requests automatically to `http://127.0.0.1:8000`.
 - Your progress, saved code drafts, and spaced-repetition schedule are stored locally in `data/lab.db` (created automatically on first launch — no manual database setup required).
+
+## Zero-Friction Live Demo (GitHub Pages + Pyodide)
+
+This app can also run **100% in the browser** on GitHub Pages with no backend server using **Pyodide (Python in WebAssembly)**:
+- Executes all 41 lessons, 280 Practice Gym drills, AST-based auto-grading tests, Matplotlib PNG plots, and curated CSV datasets (`LAB_DATA_DIR=/datasets`) inside an isolated Web Worker with hard infinite-loop timeouts.
+- Lazily downloads `numpy`, `pandas`, `matplotlib`, and `scikit-learn` on first import and persists each visitor's drafts, hints, and SM-2 schedule in `localStorage`.
+
+### Deploy to GitHub Pages (Free)
+1. Push to `main` — [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) automatically builds the static bundle and deploys `frontend/dist`.
+2. In your repository **Settings → Pages**, set **Source** to **GitHub Actions**.
+3. *(Optional) Free visit counter / analytics:* In **Settings → Secrets and variables → Actions → Variables**, add either:
+   - `VITE_GOATCOUNTER_URL` (e.g., `https://<your-site>.goatcounter.com/count`), or
+   - `VITE_CF_BEACON_TOKEN` (Cloudflare Web Analytics token).
+
+### Preview the static Pyodide demo locally
+```bash
+.venv/bin/python scripts/build_static_demo_bundle.py
+cd frontend && npm run build:demo && npm run preview:demo
+```
 
 ## Curriculum & Integrated Resources
 - **Track 1 — Python for Developers (`curriculum/python-zero/`, 11 lessons)**: Fast-track for developers coming from C, Java, JS, PHP, or Go with *Other Language → Python* translation tables covering object references, strings & formatting, numeric precision & booleans, collections & mutability, functions & default-arg traps, comprehensions, generators, `@decorator` wrappers, `@dataclass`/dunder protocols, context managers, and a pure-Python CSV ETL capstone.
