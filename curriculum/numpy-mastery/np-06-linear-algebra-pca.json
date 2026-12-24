@@ -38,5 +38,19 @@
     "In `pca_project`, compute `U, S, Vt = np.linalg.svd(Xc, full_matrices=False)`. Project with `Xc @ Vt[:k].T`.",
     "Compute explained variance ratios with `var = S ** 2; ratios = (var / var.sum())[:k]`."
   ],
-  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef covariance_matrix(X: np.ndarray) -> np.ndarray:\n    \"\"\"Compute (D, D) sample covariance matrix of (N, D) data using centering and `@`.\"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    return (Xc.T @ Xc) / (X.shape[0] - 1)\n\n\ndef pca_project(X: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Project (N, D) data onto top-k principal components via SVD.\n\n    Returns (X_proj of shape (N, k), explained_variance_ratio of shape (k,)).\n    \"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    _U, S, Vt = np.linalg.svd(Xc, full_matrices=False)\n    X_proj = Xc @ Vt[:k].T\n    variances = S ** 2\n    ratios = (variances / variances.sum())[:k]\n    return X_proj, ratios\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(7)\n    t = rng.normal(size=(200, 1))\n    X = np.hstack([t * 3.0, t * 2.0 + rng.normal(scale=0.3, size=(200, 1)), rng.normal(scale=0.2, size=(200, 1))])\n    cov = covariance_matrix(X)\n    print(\"Covariance matrix:\\n\", cov)\n    X_proj, ratios = pca_project(X, k=2)\n    print(\"Explained variance ratios:\", np.round(ratios, 4))\n    fig, ax = plt.subplots(figsize=(5.5, 3.6))\n    ax.scatter(X_proj[:, 0], X_proj[:, 1], alpha=0.7, c=\"#38bdf8\", edgecolors=\"#0f172a\", linewidth=0.4)\n    ax.set_title(f\"PCA 2D Projection (PC1={ratios[0]*100:.1f}%, PC2={ratios[1]*100:.1f}%)\")\n    ax.set_xlabel(\"PC1\")\n    ax.set_ylabel(\"PC2\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    plt.tight_layout()\n    plt.show()\n"
+  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\n\n\ndef covariance_matrix(X: np.ndarray) -> np.ndarray:\n    \"\"\"Compute (D, D) sample covariance matrix of (N, D) data using centering and `@`.\"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    return (Xc.T @ Xc) / (X.shape[0] - 1)\n\n\ndef pca_project(X: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:\n    \"\"\"Project (N, D) data onto top-k principal components via SVD.\n\n    Returns (X_proj of shape (N, k), explained_variance_ratio of shape (k,)).\n    \"\"\"\n    Xc = X - X.mean(axis=0, keepdims=True)\n    _U, S, Vt = np.linalg.svd(Xc, full_matrices=False)\n    X_proj = Xc @ Vt[:k].T\n    variances = S ** 2\n    ratios = (variances / variances.sum())[:k]\n    return X_proj, ratios\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(7)\n    t = rng.normal(size=(200, 1))\n    X = np.hstack([t * 3.0, t * 2.0 + rng.normal(scale=0.3, size=(200, 1)), rng.normal(scale=0.2, size=(200, 1))])\n    cov = covariance_matrix(X)\n    print(\"Covariance matrix:\\n\", cov)\n    X_proj, ratios = pca_project(X, k=2)\n    print(\"Explained variance ratios:\", np.round(ratios, 4))\n    fig, ax = plt.subplots(figsize=(5.5, 3.6))\n    ax.scatter(X_proj[:, 0], X_proj[:, 1], alpha=0.7, c=\"#38bdf8\", edgecolors=\"#0f172a\", linewidth=0.4)\n    ax.set_title(f\"PCA 2D Projection (PC1={ratios[0]*100:.1f}%, PC2={ratios[1]*100:.1f}%)\")\n    ax.set_xlabel(\"PC1\")\n    ax.set_ylabel(\"PC2\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    plt.tight_layout()\n    plt.show()\n",
+  "resources": [
+    {
+      "title": "NumPy Linear Algebra (numpy.linalg)",
+      "url": "https://numpy.org/doc/stable/reference/routines.linalg.html",
+      "source": "NumPy Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Linear Algebra on N-Dimensional Arrays Tutorial",
+      "url": "https://numpy.org/numpy-tutorials/content/tutorial-svd.html",
+      "source": "NumPy Tutorials (BSD-3)",
+      "kind": "tutorial"
+    }
+  ]
 }

@@ -2,7 +2,7 @@
   "id": "pd-07-merging-joining-tables",
   "track": "pandas-mastery",
   "module": "joins-reshaping-eda",
-  "order": 7,
+  "order": 9,
   "estimated_minutes": 18,
   "title": "Relational Joins (pd.merge), Cardinality Guards & pd.concat",
   "from_other_langs": [
@@ -35,5 +35,19 @@
     "In `enrich_orders_with_customers`, call `merged = pd.merge(orders, customers, left_on='customer_id', right_on='id', how='left', validate='many_to_one').drop(columns=['id'])`, then `merged['name'] = merged['name'].fillna('Guest')`.",
     "In `total_spend_per_customer`, first aggregate `spend = orders.groupby('customer_id', as_index=False)['amount'].sum().rename(columns={'amount': 'total_spend'})`, then left-merge onto `customers`, `.fillna({'total_spend': 0.0})`, and sort by `['total_spend', 'id']` with `ascending=[False, True]`."
   ],
-  "solution_code": "import pandas as pd\n\n\ndef enrich_orders_with_customers(orders: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Left-join orders(customer_id) with customers(id), validate many_to_one, fill missing name='Guest'.\"\"\"\n    merged = pd.merge(\n        orders,\n        customers,\n        left_on=\"customer_id\",\n        right_on=\"id\",\n        how=\"left\",\n        validate=\"many_to_one\",\n    ).drop(columns=[\"id\"])\n    merged[\"name\"] = merged[\"name\"].fillna(\"Guest\")\n    return merged\n\n\ndef total_spend_per_customer(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return ['id', 'name', 'total_spend'] for all customers (0.0 if no orders), sorted desc by spend.\"\"\"\n    agg = (\n        orders.groupby(\"customer_id\", as_index=False)[\"amount\"]\n        .sum()\n        .rename(columns={\"amount\": \"total_spend\"})\n    )\n    merged = pd.merge(\n        customers[[\"id\", \"name\"]],\n        agg,\n        left_on=\"id\",\n        right_on=\"customer_id\",\n        how=\"left\",\n    ).drop(columns=[\"customer_id\"])\n    merged[\"total_spend\"] = merged[\"total_spend\"].fillna(0.0).astype(float)\n    return merged.sort_values([\"total_spend\", \"id\"], ascending=[False, True]).reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    customers = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"Alice\", \"Bob\", \"Charlie\"]})\n    orders = pd.DataFrame({\"order_id\": [10, 11, 12], \"customer_id\": [1, 1, 99], \"amount\": [50.0, 75.0, 20.0]})\n    print(\"Enriched:\\n\", enrich_orders_with_customers(orders, customers))\n    print(\"\\nSpend:\\n\", total_spend_per_customer(customers, orders))\n"
+  "solution_code": "import pandas as pd\n\n\ndef enrich_orders_with_customers(orders: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Left-join orders(customer_id) with customers(id), validate many_to_one, fill missing name='Guest'.\"\"\"\n    merged = pd.merge(\n        orders,\n        customers,\n        left_on=\"customer_id\",\n        right_on=\"id\",\n        how=\"left\",\n        validate=\"many_to_one\",\n    ).drop(columns=[\"id\"])\n    merged[\"name\"] = merged[\"name\"].fillna(\"Guest\")\n    return merged\n\n\ndef total_spend_per_customer(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return ['id', 'name', 'total_spend'] for all customers (0.0 if no orders), sorted desc by spend.\"\"\"\n    agg = (\n        orders.groupby(\"customer_id\", as_index=False)[\"amount\"]\n        .sum()\n        .rename(columns={\"amount\": \"total_spend\"})\n    )\n    merged = pd.merge(\n        customers[[\"id\", \"name\"]],\n        agg,\n        left_on=\"id\",\n        right_on=\"customer_id\",\n        how=\"left\",\n    ).drop(columns=[\"customer_id\"])\n    merged[\"total_spend\"] = merged[\"total_spend\"].fillna(0.0).astype(float)\n    return merged.sort_values([\"total_spend\", \"id\"], ascending=[False, True]).reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    customers = pd.DataFrame({\"id\": [1, 2, 3], \"name\": [\"Alice\", \"Bob\", \"Charlie\"]})\n    orders = pd.DataFrame({\"order_id\": [10, 11, 12], \"customer_id\": [1, 1, 99], \"amount\": [50.0, 75.0, 20.0]})\n    print(\"Enriched:\\n\", enrich_orders_with_customers(orders, customers))\n    print(\"\\nSpend:\\n\", total_spend_per_customer(customers, orders))\n",
+  "resources": [
+    {
+      "title": "Merge, Join, Concatenate and Compare",
+      "url": "https://pandas.pydata.org/docs/user_guide/merging.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "guipsamora/pandas_exercises \u2014 Merge Exercises (BSD-3)",
+      "url": "https://github.com/guipsamora/pandas_exercises",
+      "source": "pandas_exercises",
+      "kind": "tutorial"
+    }
+  ]
 }

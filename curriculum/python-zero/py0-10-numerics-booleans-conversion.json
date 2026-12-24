@@ -49,5 +49,19 @@
     "In `exact_decimal_total`, compute `total = sum((Decimal(p) for p in price_strings), Decimal('0.00'))` and return `f\"{total:.2f}\"`.",
     "In `safe_int_cast`, iterate through `items`, try `parsed.append(int(raw))`, and on `ValueError` append `raw` to `rejected`."
   ],
-  "solution_code": "from decimal import Decimal\nimport math\n\n\ndef count_valid_positive(values: list) -> int:\n    \"\"\"Count finite positive int/float entries while excluding booleans (`True`/`False`).\"\"\"\n    return sum(\n        isinstance(x, (int, float))\n        and not isinstance(x, bool)\n        and math.isfinite(x)\n        and x > 0\n        for x in values\n    )\n\n\ndef exact_decimal_total(price_strings: list[str]) -> str:\n    \"\"\"Sum decimal strings without binary float drift, formatted to 2 decimal places.\"\"\"\n    total = sum((Decimal(p) for p in price_strings), Decimal(\"0.00\"))\n    return f\"{total:.2f}\"\n\n\ndef safe_int_cast(items: list[str]) -> tuple[list[int], list[str]]:\n    \"\"\"Partition raw strings into (successfully cast ints, rejected strings).\"\"\"\n    parsed: list[int] = []\n    rejected: list[str] = []\n    for raw in items:\n        try:\n            parsed.append(int(raw))\n        except ValueError:\n            rejected.append(raw)\n    return parsed, rejected\n\n\nif __name__ == \"__main__\":\n    print(\"Valid positives:\", count_valid_positive([1, 2.5, True, -3, float(\"nan\"), float(\"inf\"), \"5\"]))\n    print(\"Exact decimal:\", exact_decimal_total([\"0.10\", \"0.20\"]))\n    print(\"Safe cast:\", safe_int_cast([\" 10 \", \"-4\", \"3.14\", \"abc\"]))\n"
+  "solution_code": "from decimal import Decimal\nimport math\n\n\ndef count_valid_positive(values: list) -> int:\n    \"\"\"Count finite positive int/float entries while excluding booleans (`True`/`False`).\"\"\"\n    return sum(\n        isinstance(x, (int, float))\n        and not isinstance(x, bool)\n        and math.isfinite(x)\n        and x > 0\n        for x in values\n    )\n\n\ndef exact_decimal_total(price_strings: list[str]) -> str:\n    \"\"\"Sum decimal strings without binary float drift, formatted to 2 decimal places.\"\"\"\n    total = sum((Decimal(p) for p in price_strings), Decimal(\"0.00\"))\n    return f\"{total:.2f}\"\n\n\ndef safe_int_cast(items: list[str]) -> tuple[list[int], list[str]]:\n    \"\"\"Partition raw strings into (successfully cast ints, rejected strings).\"\"\"\n    parsed: list[int] = []\n    rejected: list[str] = []\n    for raw in items:\n        try:\n            parsed.append(int(raw))\n        except ValueError:\n            rejected.append(raw)\n    return parsed, rejected\n\n\nif __name__ == \"__main__\":\n    print(\"Valid positives:\", count_valid_positive([1, 2.5, True, -3, float(\"nan\"), float(\"inf\"), \"5\"]))\n    print(\"Exact decimal:\", exact_decimal_total([\"0.10\", \"0.20\"]))\n    print(\"Safe cast:\", safe_int_cast([\" 10 \", \"-4\", \"3.14\", \"abc\"]))\n",
+  "resources": [
+    {
+      "title": "Floating-Point Arithmetic: Issues and Limitations",
+      "url": "https://docs.python.org/3/tutorial/floatingpoint.html",
+      "source": "Python Official Docs",
+      "kind": "tutorial"
+    },
+    {
+      "title": "decimal \u2014 Fixed-Point & Floating-Point Arithmetic",
+      "url": "https://docs.python.org/3/library/decimal.html",
+      "source": "Python Official Docs",
+      "kind": "docs"
+    }
+  ]
 }

@@ -2,10 +2,10 @@
   "id": "pd-05-time-series-rolling",
   "track": "pandas-mastery",
   "module": "groupby-timeseries",
-  "order": 5,
+  "order": 6,
   "estimated_minutes": 20,
   "title": "DatetimeIndex, Resampling, Shifting & Rolling Windows",
-  "mechanism_md": "## Time-Series Mechanics in Pandas\n\nConverting string timestamps into a sorted **`DatetimeIndex`** (`pd.to_datetime`) stores timestamps as 64-bit nanosecond/microsecond integers (`datetime64`) and unlocks calendar-aware vectorized operations:\n\n1. **Resampling (`.resample('YE').mean()` / `.resample('QE').sum()`)**: time-based `groupby` that buckets irregular or monthly observations into uniform frequencies (annual, quarterly, daily).\n2. **Lag Features (`.shift(k)`)**: shifts values forward by `k` steps (`shift(1)` puts yesterday's or last month's value on today's row, preventing future data leakage when forecasting!).\n3. **Rolling Windows (`.rolling(window=12).mean()`)**: computes causal sliding statistics over the past $w$ observations—smoothing out seasonal noise to expose underlying trends.\n\n---\n\n### Your Task (Using `flights_prepared.csv`)\n1. Implement `build_timeseries_features(csv_path)` that loads `flights_prepared.csv`, parses `\"Date\"` with `pd.to_datetime`, sets it as the sorted index, and adds:\n   - `\"lag_1\"`: previous month's `Passengers` (`shift(1)`)\n   - `\"rolling_12m\"`: 12-month trailing moving average (`rolling(12).mean()`)\n   - `\"yoy_growth\"`: year-over-year percentage change (`pct_change(12)`)\n2. Implement `annual_passenger_totals(ts_df)` resampling `ts_df[\"Passengers\"]` by year-end (`\"YE\"`) and returning the annual sum Series.",
+  "mechanism_md": "## Time-Series Mechanics in Pandas\n\nConverting string timestamps into a sorted **`DatetimeIndex`** (`pd.to_datetime`) stores timestamps as 64-bit nanosecond/microsecond integers (`datetime64`) and unlocks calendar-aware vectorized operations:\n\n1. **Resampling (`.resample('YE').mean()` / `.resample('QE').sum()`)**: time-based `groupby` that buckets irregular or monthly observations into uniform frequencies (annual, quarterly, daily).\n2. **Lag Features (`.shift(k)`)**: shifts values forward by `k` steps (`shift(1)` puts yesterday's or last month's value on today's row, preventing future data leakage when forecasting!).\n3. **Rolling Windows (`.rolling(window=12).mean()`)**: computes causal sliding statistics over the past $w$ observations\u2014smoothing out seasonal noise to expose underlying trends.\n\n---\n\n### Your Task (Using `flights_prepared.csv`)\n1. Implement `build_timeseries_features(csv_path)` that loads `flights_prepared.csv`, parses `\"Date\"` with `pd.to_datetime`, sets it as the sorted index, and adds:\n   - `\"lag_1\"`: previous month's `Passengers` (`shift(1)`)\n   - `\"rolling_12m\"`: 12-month trailing moving average (`rolling(12).mean()`)\n   - `\"yoy_growth\"`: year-over-year percentage change (`pct_change(12)`)\n2. Implement `annual_passenger_totals(ts_df)` resampling `ts_df[\"Passengers\"]` by year-end (`\"YE\"`) and returning the annual sum Series.",
   "predict_quiz": {
     "prompt": "For a monthly time series with 144 rows, how many leading `NaN` values does `s.rolling(window=12).mean()` produce?",
     "options": [
@@ -24,5 +24,25 @@
     "Add features: `df['lag_1'] = df['Passengers'].shift(1)`, `df['rolling_12m'] = df['Passengers'].rolling(12).mean()`, and `df['yoy_growth'] = df['Passengers'].pct_change(12)`.",
     "In `annual_passenger_totals`, return `ts_df['Passengers'].resample('YE').sum()`."
   ],
-  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nFLIGHTS_CSV = DATA_DIR / \"flights_prepared.csv\"\n\n\ndef build_timeseries_features(csv_path: Path) -> pd.DataFrame:\n    \"\"\"Load flights CSV with DatetimeIndex and add 'lag_1', 'rolling_12m', and 'yoy_growth'.\"\"\"\n    df = pd.read_csv(csv_path)\n    df[\"Date\"] = pd.to_datetime(df[\"Date\"])\n    df = df.set_index(\"Date\").sort_index()\n    df[\"lag_1\"] = df[\"Passengers\"].shift(1)\n    df[\"rolling_12m\"] = df[\"Passengers\"].rolling(window=12).mean()\n    df[\"yoy_growth\"] = df[\"Passengers\"].pct_change(periods=12)\n    return df\n\n\ndef annual_passenger_totals(ts_df: pd.DataFrame) -> pd.Series:\n    \"\"\"Resample Passengers to annual ('YE') totals.\"\"\"\n    return ts_df[\"Passengers\"].resample(\"YE\").sum()\n\n\nif __name__ == \"__main__\":\n    ts = build_timeseries_features(FLIGHTS_CSV)\n    print(ts.tail())\n    print(\"\\nAnnual totals (last 5 yrs):\\n\", annual_passenger_totals(ts).tail())\n    fig, ax = plt.subplots(figsize=(6.4, 3.4))\n    ax.plot(ts.index, ts[\"Passengers\"], label=\"Monthly Passengers\", alpha=0.65, color=\"#38bdf8\")\n    ax.plot(ts.index, ts[\"rolling_12m\"], label=\"12-Month Trend\", linewidth=2.2, color=\"#f59e0b\")\n    ax.set_title(\"Airline Passengers & 12-Month Rolling Trend (1949-1960)\")\n    ax.set_xlabel(\"Year\")\n    ax.set_ylabel(\"Passengers\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    ax.legend()\n    fig.tight_layout()\n    plt.show()\n"
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nFLIGHTS_CSV = DATA_DIR / \"flights_prepared.csv\"\n\n\ndef build_timeseries_features(csv_path: Path) -> pd.DataFrame:\n    \"\"\"Load flights CSV with DatetimeIndex and add 'lag_1', 'rolling_12m', and 'yoy_growth'.\"\"\"\n    df = pd.read_csv(csv_path)\n    df[\"Date\"] = pd.to_datetime(df[\"Date\"])\n    df = df.set_index(\"Date\").sort_index()\n    df[\"lag_1\"] = df[\"Passengers\"].shift(1)\n    df[\"rolling_12m\"] = df[\"Passengers\"].rolling(window=12).mean()\n    df[\"yoy_growth\"] = df[\"Passengers\"].pct_change(periods=12)\n    return df\n\n\ndef annual_passenger_totals(ts_df: pd.DataFrame) -> pd.Series:\n    \"\"\"Resample Passengers to annual ('YE') totals.\"\"\"\n    return ts_df[\"Passengers\"].resample(\"YE\").sum()\n\n\nif __name__ == \"__main__\":\n    ts = build_timeseries_features(FLIGHTS_CSV)\n    print(ts.tail())\n    print(\"\\nAnnual totals (last 5 yrs):\\n\", annual_passenger_totals(ts).tail())\n    fig, ax = plt.subplots(figsize=(6.4, 3.4))\n    ax.plot(ts.index, ts[\"Passengers\"], label=\"Monthly Passengers\", alpha=0.65, color=\"#38bdf8\")\n    ax.plot(ts.index, ts[\"rolling_12m\"], label=\"12-Month Trend\", linewidth=2.2, color=\"#f59e0b\")\n    ax.set_title(\"Airline Passengers & 12-Month Rolling Trend (1949-1960)\")\n    ax.set_xlabel(\"Year\")\n    ax.set_ylabel(\"Passengers\")\n    ax.grid(True, linestyle=\"--\", alpha=0.35)\n    ax.legend()\n    fig.tight_layout()\n    plt.show()\n",
+  "related_drills": [
+    "pd-035",
+    "pd-038",
+    "pd-054",
+    "pd-058"
+  ],
+  "resources": [
+    {
+      "title": "Time Series / Date Functionality & Resampling",
+      "url": "https://pandas.pydata.org/docs/user_guide/timeseries.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Windowing Operations (rolling, expanding, ewm)",
+      "url": "https://pandas.pydata.org/docs/user_guide/window.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    }
+  ]
 }

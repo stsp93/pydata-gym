@@ -1,0 +1,61 @@
+{
+  "id": "pd-10-method-chaining-assign-cow",
+  "track": "pandas-mastery",
+  "module": "dataframes-cleaning",
+  "order": 4,
+  "estimated_minutes": 18,
+  "title": "Modern Pandas: Copy-on-Write, .assign() & .pipe() Chaining",
+  "from_other_langs": [
+    {
+      "concept": "Fluent Pipelines",
+      "other_lang": "SQL CTEs / R dplyr `%>%` / JS array chains",
+      "python": "`df.dropna(...).assign(...).pipe(fn)`",
+      "note": "Eliminates intermediate `df2`, `df3` mutation bugs and documents each ETL step top-to-bottom."
+    },
+    {
+      "concept": "Slice Mutation Safety",
+      "other_lang": "Legacy Pandas `SettingWithCopyWarning`",
+      "python": "Copy-on-Write (CoW) \u2014 views stay isolated until written",
+      "note": "Never mutate via chained indexing `df[mask]['col'] = x`; use `.loc[mask, 'col'] = x` or `.assign()`."
+    }
+  ],
+  "mechanism_md": "## Copy-on-Write (CoW) & Functional Method Chaining\n\nLegacy Pandas code was notorious for `SettingWithCopyWarning`\u2014a subtle bug where modifying a slice `sub = df[df['x'] > 0]; sub['y'] = 1` might or might not mutate `df`. Modern Pandas (2.x opt-in, **mandatory default in Pandas 3.0+**) solves this with **Copy-on-Write (CoW)**:\n\n- **Rule of CoW**: Any derived DataFrame or Series behaves *as if it were a copy*\u2014mutating a slice **never** silently alters the parent DataFrame, yet Pandas avoids allocating memory until an actual write occurs.\n- **Consequence**: Chained assignment like `df[df['units'] > 2]['discount_pct'] = 0` **fails to update `df`** under CoW! Always write either `df.loc[mask, 'col'] = val` or build immutable pipelines with **`.assign()`** and **`.pipe()`**.\n\n### Composable `.assign()` + `.pipe()` Pipelines\n```python\nclean = (\n    raw\n    .pipe(clean_currency_column, col='raw_amount')\n    .assign(\n        net_amount=lambda d: d['amount'] * (1.0 - d['discount_pct'] / 100.0),\n        unit_price=lambda d: d['net_amount'] / d['units'],\n    )\n)\n```\nNotice how the second lambda (`unit_price`) can reference `net_amount` **created inside the very same `.assign()` call**!\n\n---\n\n### Your Task (on `retail_events.csv`)\n1. Implement `parse_amount_col(df: pd.DataFrame) -> pd.DataFrame` (designed for `.pipe()`) that returns a new DataFrame with a numeric `amount` column parsed from `raw_amount` (stripping `$`, `USD`, commas, and whitespace; invalid/blank strings become `NaN`). Do **not** mutate the input `df`.\n2. Implement `build_clean_orders(df: pd.DataFrame) -> pd.DataFrame` using a method chain (`.drop_duplicates(subset=['order_id'])`, `.pipe(parse_amount_col)`, `.dropna(subset=['amount'])`, `.assign(...)`) that:\n   - Normalizes `region` via `.str.strip().str.title()`\n   - Fills missing `discount_pct` with `0.0`\n   - Computes `net_amount = amount * (1.0 - discount_pct / 100.0)` and `unit_price = net_amount / units`\n   - Resets the index cleanly (`reset_index(drop=True)`).",
+  "predict_quiz": {
+    "prompt": "Under modern Pandas Copy-on-Write (CoW), what happens when you run `sub = df[df['a'] > 0]; sub['b'] = 99`?",
+    "options": [
+      "`df['b']` is updated in-place for matching rows",
+      "`sub` gets its own modified `'b'` column, and the original `df` is guaranteed unchanged",
+      "Pandas raises a `MemoryError`",
+      "Both `sub` and `df` become read-only"
+    ],
+    "answer_index": 1,
+    "explanation": "Under Copy-on-Write, derived objects never mutate their parent. Modifying `sub` triggers a lazy copy of only the modified column buffer while leaving `df` untouched."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nRETAIL_CSV = DATA_DIR / \"retail_events.csv\"\n\n\ndef parse_amount_col(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy with numeric 'amount' parsed from dirty 'raw_amount' strings.\"\"\"\n    pass\n\n\ndef build_clean_orders(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Fluent .pipe() + .assign() pipeline returning deduplicated, normalized orders.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    raw = pd.read_csv(RETAIL_CSV)\n    out = build_clean_orders(raw)\n    if out is not None:\n        print(f\"Raw rows: {len(raw)} -> Clean rows: {len(out)}\")\n        print(out[[\"order_id\", \"region\", \"amount\", \"discount_pct\", \"net_amount\", \"unit_price\"]].head())\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nraw = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"retail_events.csv\")\nraw_copy = raw.copy(deep=True)\n\nout = build_clean_orders(raw)\n# Input must not be mutated\npd.testing.assert_frame_equal(raw, raw_copy)\n\nassert out[\"order_id\"].is_unique\nassert len(out) < len(raw) and len(out) > 380\nassert set(out[\"region\"].unique()) == {\"North\", \"South\", \"East\", \"West\"}\nassert out[\"discount_pct\"].isna().sum() == 0\nassert out[\"amount\"].isna().sum() == 0\nassert np.allclose(out[\"net_amount\"], out[\"amount\"] * (1.0 - out[\"discount_pct\"] / 100.0))\nassert np.allclose(out[\"unit_price\"], out[\"net_amount\"] / out[\"units\"])\nassert list(out.index) == list(range(len(out)))\n",
+  "hints": [
+    "In `parse_amount_col`, clean `raw_amount` with `.astype(str).str.replace(r'[^0-9.-]', '', regex=True)` and convert via `pd.to_numeric(..., errors='coerce')` inside `df.assign(amount=...)`.",
+    "In `build_clean_orders`, chain `.drop_duplicates(subset=['order_id']).pipe(parse_amount_col).dropna(subset=['amount'])`.",
+    "Finish with `.assign(region=lambda d: d['region'].str.strip().str.title(), discount_pct=lambda d: d['discount_pct'].fillna(0.0), net_amount=lambda d: d['amount'] * (1.0 - d['discount_pct'] / 100.0), unit_price=lambda d: d['net_amount'] / d['units']).reset_index(drop=True)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nRETAIL_CSV = DATA_DIR / \"retail_events.csv\"\n\n\ndef parse_amount_col(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy with numeric 'amount' parsed from dirty 'raw_amount' strings.\"\"\"\n    cleaned = (\n        df[\"raw_amount\"]\n        .fillna(\"\")\n        .astype(str)\n        .str.replace(r\"[^0-9.-]\", \"\", regex=True)\n    )\n    return df.assign(amount=pd.to_numeric(cleaned, errors=\"coerce\"))\n\n\ndef build_clean_orders(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Fluent .pipe() + .assign() pipeline returning deduplicated, normalized orders.\"\"\"\n    return (\n        df.drop_duplicates(subset=[\"order_id\"])\n        .pipe(parse_amount_col)\n        .dropna(subset=[\"amount\"])\n        .assign(\n            region=lambda d: d[\"region\"].str.strip().str.title(),\n            discount_pct=lambda d: d[\"discount_pct\"].fillna(0.0),\n            net_amount=lambda d: d[\"amount\"] * (1.0 - d[\"discount_pct\"] / 100.0),\n            unit_price=lambda d: d[\"net_amount\"] / d[\"units\"],\n        )\n        .reset_index(drop=True)\n    )\n\n\nif __name__ == \"__main__\":\n    raw = pd.read_csv(RETAIL_CSV)\n    out = build_clean_orders(raw)\n    print(f\"Raw rows: {len(raw)} -> Clean rows: {len(out)}\")\n    print(out[[\"order_id\", \"region\", \"amount\", \"discount_pct\", \"net_amount\", \"unit_price\"]].head())\n",
+  "related_drills": [
+    "pd-041",
+    "pd-042",
+    "pd-043"
+  ],
+  "resources": [
+    {
+      "title": "Pandas Copy-on-Write (CoW) User Guide",
+      "url": "https://pandas.pydata.org/docs/user_guide/copy_on_write.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "DataFrame.assign & Method Chaining",
+      "url": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

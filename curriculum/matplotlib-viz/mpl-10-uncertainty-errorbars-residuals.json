@@ -1,0 +1,47 @@
+{
+  "id": "mpl-10-uncertainty-errorbars-residuals",
+  "track": "matplotlib-viz",
+  "module": "layouts-transforms",
+  "order": 7,
+  "estimated_minutes": 18,
+  "title": "Uncertainty Error Bars & Regression Residual Diagnostics",
+  "mechanism_md": "## Visualizing Error Bars & Diagnosing Regression Fit\n\nA single $R^2$ number never tells you **where** a regression model breaks down. A classic quadratic curve can score $R^2 = 0.70$ with a straight line while systematically underpredicting both ends!\n\n### Two High-Impact Diagnostic Plots\n1. **Group Uncertainty (`ax.errorbar`)**: Plot group means with error bars (`yerr=1.96 * sem` or `yerr=std`) and `capsize=4` so readers immediately see whether two groups differ beyond sampling noise.\n2. **Residuals vs. Fitted Values**: Plot `residuals = y_true - y_pred` against `y_pred` with a horizontal zero reference `ax.axhline(0, linestyle='--')`. Look for:\n   - **Curved U-shape**: Non-linear relationship missed by a linear model (fix with polynomial/tree features!).\n   - **Funnel / fan shape**: Heteroscedasticity (variance grows with prediction magnitude\u2014consider log-transforming the target!).\n\n---\n\n### Your Task (on `auto_mpg_clean.csv`)\nImplement `plot_mpg_diagnostics(df: pd.DataFrame) -> plt.Figure`:\n1. Drop missing `horsepower`, `weight`, and `mpg`, fit a simple degree-1 line `coef = np.polyfit(weight, mpg, 1)` and compute `y_pred = np.polyval(coef, weight)` and `residuals = mpg - y_pred`.\n2. Create `fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0), layout='constrained')`.\n3. **Left (`ax1`)**: Group `mpg` by `cylinders` (sorted ascending) and plot `ax1.errorbar(cyl_vals, means, yerr=stds, fmt='o-', capsize=4)` with labels and title.\n4. **Right (`ax2`)**: Scatter `y_pred` vs `residuals` (`ax2.scatter(y_pred, residuals, alpha=0.65)`), add `ax2.axhline(0.0, linestyle='--', color='#ef4444')`, label axes (`Predicted MPG`, `Residual (Actual - Predicted)`), and give it a title highlighting the non-linear curve.",
+  "predict_quiz": {
+    "prompt": "When plotting residuals (`y_true - y_pred`) against fitted values (`y_pred`) for a linear regression model, what does a clear U-shaped pattern indicate?",
+    "options": [
+      "The linear model is optimal and errors are white noise",
+      "A non-linear relationship exists between predictors and target that a linear model fails to capture",
+      "The dataset has too many rows",
+      "The residuals sum to a negative number"
+    ],
+    "answer_index": 1,
+    "explanation": "A U-shape means the model systematically overpredicts in the middle and underpredicts at both extremes\u2014a textbook signal to try polynomial terms, splines, or tree-based models."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\n\n\ndef plot_mpg_diagnostics(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Plot MPG mean\u00b1std errorbars by cylinders alongside linear-fit residuals vs fitted.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(MPG_CSV)\n    fig = plot_mpg_diagnostics(df)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport matplotlib.figure\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"auto_mpg_clean.csv\")\nfig = plot_mpg_diagnostics(df)\nassert isinstance(fig, matplotlib.figure.Figure)\nassert len(fig.axes) == 2\nax1, ax2 = fig.axes\n\n# Errorbar produces an ErrorbarContainer in ax1.containers\nassert len(ax1.containers) >= 1\nassert len(ax1.get_title()) > 0 and len(ax1.get_xlabel()) > 0 and len(ax1.get_ylabel()) > 0\n\n# Residual panel has scatter points + zero reference line\nassert len(ax2.collections) >= 1 and len(ax2.lines) >= 1\nassert len(ax2.get_title()) > 0 and len(ax2.get_xlabel()) > 0 and len(ax2.get_ylabel()) > 0\n",
+  "hints": [
+    "Drop missing rows via `clean = df.dropna(subset=['mpg', 'weight', 'horsepower'])`, compute `stats = clean.groupby('cylinders')['mpg'].agg(['mean', 'std']).fillna(0.0)`.",
+    "On `ax1`, call `ax1.errorbar(stats.index, stats['mean'], yerr=stats['std'], fmt='o-', capsize=4)`.",
+    "Fit `coef = np.polyfit(clean['weight'], clean['mpg'], 1)`, `y_pred = np.polyval(coef, clean['weight'])`, `res = clean['mpg'] - y_pred`, then call `ax2.scatter(y_pred, res, alpha=0.65)` and `ax2.axhline(0.0, linestyle='--', color='#ef4444')`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\n\n\ndef plot_mpg_diagnostics(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Plot MPG mean\u00b1std errorbars by cylinders alongside linear-fit residuals vs fitted.\"\"\"\n    clean = df.dropna(subset=[\"mpg\", \"weight\", \"horsepower\"])\n    stats = clean.groupby(\"cylinders\")[\"mpg\"].agg([\"mean\", \"std\"]).fillna(0.0)\n\n    coef = np.polyfit(clean[\"weight\"], clean[\"mpg\"], 1)\n    y_pred = np.polyval(coef, clean[\"weight\"])\n    residuals = clean[\"mpg\"].to_numpy() - y_pred\n\n    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0), layout=\"constrained\")\n\n    ax1.errorbar(\n        stats.index,\n        stats[\"mean\"],\n        yerr=stats[\"std\"],\n        fmt=\"o-\",\n        color=\"#0284c7\",\n        ecolor=\"#94a3b8\",\n        capsize=4,\n        linewidth=2,\n    )\n    ax1.set_xlabel(\"Cylinders\")\n    ax1.set_ylabel(\"MPG (Mean \u00b1 SD)\")\n    ax1.set_title(\"Fuel Efficiency by Cylinder Count\")\n    ax1.grid(True, linestyle=\"--\", alpha=0.3)\n\n    ax2.scatter(y_pred, residuals, alpha=0.65, s=24, color=\"#6366f1\", edgecolors=\"white\", linewidth=0.3)\n    ax2.axhline(0.0, linestyle=\"--\", color=\"#ef4444\", linewidth=1.5)\n    ax2.set_xlabel(\"Predicted MPG (Linear in Weight)\")\n    ax2.set_ylabel(\"Residual (Actual - Predicted)\")\n    ax2.set_title(\"Residuals vs. Fitted (U-Curve Reveals Non-Linearity)\")\n    ax2.grid(True, linestyle=\"--\", alpha=0.3)\n\n    return fig\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(MPG_CSV)\n    fig = plot_mpg_diagnostics(df)\n    plt.show()\n",
+  "related_drills": [
+    "mpl-024",
+    "mpl-025",
+    "mpl-026"
+  ],
+  "resources": [
+    {
+      "title": "Matplotlib errorbar() Reference",
+      "url": "https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.errorbar.html",
+      "source": "Matplotlib Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Matplotlib Official Cheat Sheets (BSD-2)",
+      "url": "https://matplotlib.org/cheatsheets/",
+      "source": "matplotlib/cheatsheets",
+      "kind": "cheatsheet"
+    }
+  ]
+}

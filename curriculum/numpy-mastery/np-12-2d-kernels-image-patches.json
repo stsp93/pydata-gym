@@ -1,0 +1,47 @@
+{
+  "id": "np-12-2d-kernels-image-patches",
+  "track": "numpy-mastery",
+  "module": "stats-tensors-ml",
+  "order": 13,
+  "estimated_minutes": 20,
+  "title": "2D Image Kernels (sliding_window_view) & Masked Arrays",
+  "mechanism_md": "## Zero-Copy 2D Convolution & Corrupt-Pixel Masking\n\nInspired by the official **NumPy Image Processing & Masked Arrays** tutorials: every convolutional neural network (CNN) and computer-vision filter slides a $k_h \\times k_w$ kernel across a 2D image. Writing nested Python loops over pixels is 100x too slow; instead, NumPy's `sliding_window_view` constructs a **zero-copy 4D strided view** `(out_h, out_w, kh, kw)` that contracts with the kernel in one `np.einsum` call!\n\n### 1. Vectorized Valid 2D Cross-Correlation / Convolution\n```python\nfrom numpy.lib.stride_tricks import sliding_window_view\nwindows = sliding_window_view(image, kernel.shape)   # (H - kh + 1, W - kw + 1, kh, kw)\nfeature_map = np.einsum('ijkl,kl->ij', windows, kernel)\n```\nBecause `windows` only adjusts `.strides`, it allocates **zero** extra bytes for the patches before the contraction!\n\n### 2. Handling Corrupt Sensor Pixels with `np.ma` Masked Arrays\nScientific cameras and geospatial rasters mark dead pixels with sentinel values (e.g., `-999` or saturated `>= 255`). Wrapping the array in `np.ma.masked_where(mask, img)` lets reductions (`.mean()`, `.std()`) ignore bad pixels cleanly without mutating the underlying buffer.\n\n---\n\n### Your Task\n1. Implement `convolve2d_valid(image: np.ndarray, kernel: np.ndarray) -> np.ndarray` using `sliding_window_view` and `np.einsum` (true 2D convolution flips the kernel `kernel[::-1, ::-1]` before dot-producting with each window!).\n2. Implement `sobel_edge_magnitude(image: np.ndarray) -> np.ndarray` that applies vertical and horizontal $3 \\times 3$ Sobel kernels ($G_x = \\begin{bmatrix}-1&0&1\\\\-2&0&2\\\\-1&0&1\\end{bmatrix}$, $G_y = G_x^T$) via `convolve2d_valid` and returns $\\sqrt{g_x^2 + g_y^2}$.\n3. Implement `clean_sensor_frame(frame: np.ndarray, bad_value: float = -999.0) -> tuple[np.ndarray, float]` using `np.ma.masked_equal` to compute the valid mean and return `(filled_array_with_valid_mean, valid_mean)`.",
+  "predict_quiz": {
+    "prompt": "If `img` has shape `(100, 100)` and `kernel` has shape `(3, 3)`, what is the shape of `sliding_window_view(img, (3, 3))`?",
+    "options": [
+      "`(100, 100, 3, 3)`",
+      "`(98, 98, 3, 3)`",
+      "`(97, 97, 3, 3)`",
+      "`(33, 33, 3, 3)`"
+    ],
+    "answer_index": 1,
+    "explanation": "Valid windows without padding have size `H - kh + 1 = 100 - 3 + 1 = 98` along each spatial axis, producing a `(98, 98, 3, 3)` strided view."
+  },
+  "starter_code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nimport matplotlib.pyplot as plt\n\n\ndef convolve2d_valid(image: np.ndarray, kernel: np.ndarray) -> np.ndarray:\n    \"\"\"Compute valid 2D convolution using zero-copy sliding_window_view + einsum.\"\"\"\n    pass\n\n\ndef sobel_edge_magnitude(image: np.ndarray) -> np.ndarray:\n    \"\"\"Return gradient magnitude sqrt(gx**2 + gy**2) using 3x3 Sobel kernels.\"\"\"\n    pass\n\n\ndef clean_sensor_frame(frame: np.ndarray, bad_value: float = -999.0) -> tuple[np.ndarray, float]:\n    \"\"\"Mask bad_value pixels with np.ma, compute valid mean, and return (filled_frame, valid_mean).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    img = np.zeros((24, 24), dtype=float)\n    img[6:18, 6:18] = 1.0\n    edges = sobel_edge_magnitude(img)\n    if edges is not None:\n        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 3.2))\n        ax1.imshow(img, cmap=\"gray\"); ax1.set_title(\"Input Square\")\n        ax2.imshow(edges, cmap=\"magma\"); ax2.set_title(\"Sobel Edges\")\n        plt.tight_layout()\n        plt.show()\n",
+  "test_code": "import numpy as np\n\n# 1. Exact convolution test (including kernel flip check with asymmetric kernel)\nimg = np.arange(1, 17, dtype=float).reshape(4, 4)\nker = np.array([[1.0, 2.0], [3.0, 4.0]])\nout = convolve2d_valid(img, ker)\nassert out.shape == (3, 3)\n# Top-left window [[1,2],[5,6]] dot flipped [[4,3],[2,1]] = 4 + 6 + 10 + 6 = 26\nassert np.isclose(out[0, 0], 26.0)\n\n# 2. Sobel edge detection on bright square\nsq = np.zeros((16, 16), dtype=float)\nsq[4:12, 4:12] = 1.0\nedges = sobel_edge_magnitude(sq)\nassert edges.shape == (14, 14)\nassert edges[6, 6] == 0.0  # interior flat region has zero gradient\nassert edges[3, 6] > 2.0   # strong horizontal edge along top border\n\n# 3. Masked array sensor cleanup\nframe = np.array([[10.0, -999.0], [20.0, 30.0]])\nfilled, mean_val = clean_sensor_frame(frame, bad_value=-999.0)\nassert np.isclose(mean_val, 20.0)\nassert np.allclose(filled, [[10.0, 20.0], [20.0, 30.0]])\nassert frame[0, 1] == -999.0  # original input unchanged\n",
+  "hints": [
+    "In `convolve2d_valid`, flip the kernel via `k_flip = np.asarray(kernel, dtype=float)[::-1, ::-1]`, get `windows = sliding_window_view(np.asarray(image, dtype=float), k_flip.shape)`, and return `np.einsum('ijkl,kl->ij', windows, k_flip)`.",
+    "In `sobel_edge_magnitude`, define `gx_k = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=float)` and `gy_k = gx_k.T`, call `convolve2d_valid` with each, and return `np.hypot(gx, gy)`.",
+    "In `clean_sensor_frame`, build `masked = np.ma.masked_equal(np.asarray(frame, dtype=float), bad_value)`, get `mean_val = float(masked.mean())`, and return `(np.asarray(masked.filled(mean_val), dtype=float), mean_val)`."
+  ],
+  "solution_code": "import numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view\nimport matplotlib.pyplot as plt\n\n\ndef convolve2d_valid(image: np.ndarray, kernel: np.ndarray) -> np.ndarray:\n    \"\"\"Compute valid 2D convolution using zero-copy sliding_window_view + einsum.\"\"\"\n    img = np.asarray(image, dtype=float)\n    k_flip = np.asarray(kernel, dtype=float)[::-1, ::-1]\n    windows = sliding_window_view(img, k_flip.shape)\n    return np.einsum(\"ijkl,kl->ij\", windows, k_flip)\n\n\ndef sobel_edge_magnitude(image: np.ndarray) -> np.ndarray:\n    \"\"\"Return gradient magnitude sqrt(gx**2 + gy**2) using 3x3 Sobel kernels.\"\"\"\n    kx = np.array([[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]])\n    ky = kx.T\n    gx = convolve2d_valid(image, kx)\n    gy = convolve2d_valid(image, ky)\n    return np.hypot(gx, gy)\n\n\ndef clean_sensor_frame(frame: np.ndarray, bad_value: float = -999.0) -> tuple[np.ndarray, float]:\n    \"\"\"Mask bad_value pixels with np.ma, compute valid mean, and return (filled_frame, valid_mean).\"\"\"\n    masked = np.ma.masked_equal(np.asarray(frame, dtype=float), bad_value)\n    valid_mean = float(masked.mean())\n    filled = np.asarray(masked.filled(valid_mean), dtype=float)\n    return filled, valid_mean\n\n\nif __name__ == \"__main__\":\n    img = np.zeros((24, 24), dtype=float)\n    img[6:18, 6:18] = 1.0\n    edges = sobel_edge_magnitude(img)\n    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 3.2))\n    ax1.imshow(img, cmap=\"gray\"); ax1.set_title(\"Input Square\")\n    ax2.imshow(edges, cmap=\"magma\"); ax2.set_title(\"Sobel Edges\")\n    plt.tight_layout()\n    plt.show()\n",
+  "related_drills": [
+    "np100-075",
+    "np100-081",
+    "np100-099"
+  ],
+  "resources": [
+    {
+      "title": "X-ray Image Processing with NumPy",
+      "url": "https://numpy.org/numpy-tutorials/content/tutorial-x-ray-image-processing.html",
+      "source": "NumPy Tutorials (BSD-3)",
+      "kind": "tutorial"
+    },
+    {
+      "title": "NumPy Masked Arrays Guide",
+      "url": "https://numpy.org/doc/stable/reference/maskedarray.generic.html",
+      "source": "NumPy Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "py0-14-cpython-gotchas-typing-protocols",
+  "track": "python-zero",
+  "module": "oop-io-capstone",
+  "order": 13,
+  "estimated_minutes": 18,
+  "title": "CPython Gotchas (Late Binding, Deep Copy) & typing.Protocol",
+  "from_other_langs": [
+    {
+      "concept": "Loop Closures",
+      "other_lang": "JS `let i` creates per-iteration binding",
+      "python": "For-loop variable is ONE cell; closures bind LATE",
+      "note": "Capture loop values eagerly with `lambda x, k=k: ...` or `functools.partial`."
+    },
+    {
+      "concept": "Shallow vs Deep Clone",
+      "other_lang": "C++ copy ctor / Rust .clone()",
+      "python": "list.copy() is SHALLOW; copy.deepcopy() clones nested mutables",
+      "note": "`[[0]*3]*3` aliases the same inner list 3 times!"
+    },
+    {
+      "concept": "Interfaces",
+      "other_lang": "Go interfaces / TypeScript structural types",
+      "python": "typing.Protocol (+ @runtime_checkable)",
+      "note": "Structural subtyping (duck typing with static type checking)\u2014no inheritance needed."
+    }
+  ],
+  "mechanism_md": "## Production CPython Pitfalls & Structural `Protocol` Contracts\n\nEven seasoned engineers get burned by three famous CPython semantics (made famous by `wtfpython`)\u2014and meanwhile miss Python's cleanest architectural tool for ML interfaces: `typing.Protocol`.\n\n### 1. Late-Binding Closures in Loops\n```python\nscalers = [lambda x: x * factor for factor in (1, 10, 100)]\n[fn(2) for fn in scalers]  # [200, 200, 200] \u2014 NOT [2, 20, 200]!\n```\nAll three lambdas close over the **same** `factor` variable cell, which holds `100` when the loop finishes. Fix by binding eagerly via default argument (`lambda x, f=factor: x * f`) or `functools.partial`.\n\n### 2. Nested Aliasing (`copy` vs `deepcopy`)\n`config.copy()` only duplicates the top-level container; nested lists/dicts inside are still shared pointers! Mutating a nested hyperparameter list in experiment #2 silently corrupts experiment #1 unless you use `copy.deepcopy`.\n\n### 3. Structural Subtyping with `typing.Protocol`\nScikit-learn estimators don't all inherit from one rigid interface\u2014they follow **duck typing** (`fit`, `transform`, `predict`). Python's `@runtime_checkable class Transformer(Protocol)` lets static type checkers AND runtime validators verify that any object satisfies a contract without forcing inheritance.\n\n---\n\n### Your Task\n1. **Fix `make_multipliers(factors: list[float])`** so each returned callable eagerly captures its own factor (fixing the late-binding closure bug).\n2. Implement **`clone_experiment_configs(base_config: dict, overrides: list[dict]) -> list[dict]`** using `copy.deepcopy` so each returned config is completely isolated from `base_config` and from sibling configs (merging top-level keys from each override dict).\n3. Define a `@runtime_checkable` `class Scorer(Protocol)` requiring `def score(self, y_true: list[float], y_pred: list[float]) -> float: ...`, and implement `run_valid_scorers(scorers: list[object], y_true: list[float], y_pred: list[float]) -> list[float]` that filters to valid `Scorer` instances using `isinstance(obj, Scorer)` and returns their scores.",
+  "predict_quiz": {
+    "prompt": "Given `t = ([1, 2], 'ok')`, what happens when you execute `t[0] += [3]` in Python?",
+    "options": [
+      "It succeeds silently and `t` becomes `([1, 2, 3], 'ok')`",
+      "It raises `TypeError`, and `t[0]` remains `[1, 2]` untouched",
+      "It raises `TypeError`, YET `t[0]` was mutated in place to `[1, 2, 3]`!",
+      "It converts `t` into a `list`"
+    ],
+    "answer_index": 2,
+    "explanation": "`+=` calls `list.__iadd__` (mutating the inner list in place!) and then attempts item assignment `t[0] = result`, which fails with `TypeError` because tuples don't support item assignment."
+  },
+  "starter_code": "import copy\nfrom typing import Callable, Protocol, runtime_checkable\n\n\ndef make_multipliers(factors: list[float]) -> list[Callable[[float], float]]:\n    \"\"\"BUG: late-binding closure causes every function to use the final factor!\"\"\"\n    return [lambda x: x * f for f in factors]\n\n\ndef clone_experiment_configs(base_config: dict, overrides: list[dict]) -> list[dict]:\n    \"\"\"Return deep-copied configs with each override applied without aliasing nested dicts/lists.\"\"\"\n    pass\n\n\n@runtime_checkable\nclass Scorer(Protocol):\n    # TODO: declare score(self, y_true: list[float], y_pred: list[float]) -> float\n    pass\n\n\ndef run_valid_scorers(scorers: list[object], y_true: list[float], y_pred: list[float]) -> list[float]:\n    \"\"\"Execute only objects satisfying the Scorer protocol.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    fns = make_multipliers([1, 10, 100])\n    print(\"Multipliers of 2:\", [fn(2) for fn in fns])\n",
+  "test_code": "fns = make_multipliers([1.0, 10.0, 100.0])\nassert [fn(2.0) for fn in fns] == [2.0, 20.0, 200.0]\n\nbase = {\"model\": \"ridge\", \"layers\": [32, 64], \"meta\": {\"seed\": 42}}\ncfgs = clone_experiment_configs(base, [{\"alpha\": 0.1}, {\"alpha\": 10.0}])\nassert len(cfgs) == 2\ncfgs[0][\"layers\"].append(128)\ncfgs[0][\"meta\"][\"seed\"] = 99\nassert base[\"layers\"] == [32, 64] and base[\"meta\"][\"seed\"] == 42\nassert cfgs[1][\"layers\"] == [32, 64] and cfgs[1][\"meta\"][\"seed\"] == 42\nassert cfgs[0][\"alpha\"] == 0.1 and cfgs[1][\"alpha\"] == 10.0\n\nclass MAE:\n    def score(self, y_true: list[float], y_pred: list[float]) -> float:\n        return sum(abs(a - b) for a, b in zip(y_true, y_pred)) / len(y_true)\n\nclass NotAScorer:\n    def compute(self) -> float:\n        return 0.0\n\nassert isinstance(MAE(), Scorer)\nassert not isinstance(NotAScorer(), Scorer)\nout = run_valid_scorers([MAE(), NotAScorer(), \"bad\"], [1.0, 3.0], [2.0, 5.0])\nassert out == [1.5]\n",
+  "hints": [
+    "In `make_multipliers`, bind the loop variable eagerly as a default parameter: `lambda x, factor=f: x * factor`.",
+    "In `clone_experiment_configs`, do `cfg = copy.deepcopy(base_config)` and `cfg.update(copy.deepcopy(ov))` for each override dict.",
+    "In `Scorer`, add `def score(self, y_true: list[float], y_pred: list[float]) -> float: ...` and filter via `[s.score(y_true, y_pred) for s in scorers if isinstance(s, Scorer)]`."
+  ],
+  "solution_code": "import copy\nfrom typing import Callable, Protocol, runtime_checkable\n\n\ndef make_multipliers(factors: list[float]) -> list[Callable[[float], float]]:\n    \"\"\"Return closures that eagerly capture each factor value.\"\"\"\n    return [lambda x, factor=f: x * factor for f in factors]\n\n\ndef clone_experiment_configs(base_config: dict, overrides: list[dict]) -> list[dict]:\n    \"\"\"Return deep-copied configs with each override applied without aliasing nested dicts/lists.\"\"\"\n    results: list[dict] = []\n    for ov in overrides:\n        cfg = copy.deepcopy(base_config)\n        cfg.update(copy.deepcopy(ov))\n        results.append(cfg)\n    return results\n\n\n@runtime_checkable\nclass Scorer(Protocol):\n    def score(self, y_true: list[float], y_pred: list[float]) -> float: ...\n\n\ndef run_valid_scorers(scorers: list[object], y_true: list[float], y_pred: list[float]) -> list[float]:\n    \"\"\"Execute only objects satisfying the Scorer protocol.\"\"\"\n    return [obj.score(y_true, y_pred) for obj in scorers if isinstance(obj, Scorer)]\n\n\nif __name__ == \"__main__\":\n    fns = make_multipliers([1, 10, 100])\n    print(\"Multipliers of 2:\", [fn(2) for fn in fns])\n",
+  "related_drills": [
+    "py-074",
+    "py-091",
+    "py-098"
+  ],
+  "resources": [
+    {
+      "title": "wtfpython \u2014 Surprising CPython Snippets (WTFPL)",
+      "url": "https://github.com/satwikkansal/wtfpython",
+      "source": "wtfpython",
+      "kind": "tutorial"
+    },
+    {
+      "title": "typing.Protocol & Structural Subtyping",
+      "url": "https://docs.python.org/3/library/typing.html#typing.Protocol",
+      "source": "Python Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

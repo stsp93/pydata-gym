@@ -2,7 +2,7 @@
   "id": "np-08-multidim-tensors-axes",
   "track": "numpy-mastery",
   "module": "stats-tensors-ml",
-  "order": 8,
+  "order": 9,
   "estimated_minutes": 20,
   "title": "Multi-Dimensional Tensors: transpose, Axes & einsum",
   "related_drills": [
@@ -11,7 +11,7 @@
     "np100-071",
     "np100-072"
   ],
-  "mechanism_md": "## Navigating 3D & 4D Tensors (Images, Batches & Sequences)\n\nDeep learning pipelines constantly manipulate 3D/4D tensors:\n- **Images (NHWC vs. NCHW)**: NumPy/Matplotlib store batches as `(N, H, W, C)` (channels-last), while PyTorch convolutions require `(N, C, H, W)` (channels-first)!\n- **Time Sequences**: `(batch, timesteps, features)`.\n\n### Zero-Copy Axis Permutation & `np.einsum`\n- **`arr.transpose(0, 3, 1, 2)`**: permutes axes purely by reordering `shape` and `strides` (**zero-copy view!**).\n- **Ellipsis (`...`) indexing**: `batch[..., 0]` expands `...` to as many full `:` slices as needed to reach the last axis (equivalent to `batch[:, :, :, 0]` on 4D NHWC arrays).\n- **Multi-axis reductions**: `imgs.mean(axis=(0, 1, 2))` reduces over batch, height, and width simultaneously, leaving per-channel means of shape `(C,)`.\n- **`np.einsum('bij,bjk->bik', A, B)`**: Einstein summation notation expresses batched matrix multiplication, traces, and dot products with explicit axis names—making tensor shape bugs almost impossible!\n\n---\n\n### Your Task\n1. Implement `nhwc_to_nchw(images)` converting a 4D `(N, H, W, C)` batch to `(N, C, H, W)` as a zero-copy view using `.transpose(...)`.\n2. Implement `channel_means(images_nhwc)` computing the mean pixel intensity for each channel across all images and spatial pixels (returning shape `(C,)`).\n3. Implement `batched_matmul(A, B)` multiplying batched matrices of shapes `(B, M, K)` and `(B, K, N)` into `(B, M, N)` using `np.einsum` (or `@`).",
+  "mechanism_md": "## Navigating 3D & 4D Tensors (Images, Batches & Sequences)\n\nDeep learning pipelines constantly manipulate 3D/4D tensors:\n- **Images (NHWC vs. NCHW)**: NumPy/Matplotlib store batches as `(N, H, W, C)` (channels-last), while PyTorch convolutions require `(N, C, H, W)` (channels-first)!\n- **Time Sequences**: `(batch, timesteps, features)`.\n\n### Zero-Copy Axis Permutation & `np.einsum`\n- **`arr.transpose(0, 3, 1, 2)`**: permutes axes purely by reordering `shape` and `strides` (**zero-copy view!**).\n- **Ellipsis (`...`) indexing**: `batch[..., 0]` expands `...` to as many full `:` slices as needed to reach the last axis (equivalent to `batch[:, :, :, 0]` on 4D NHWC arrays).\n- **Multi-axis reductions**: `imgs.mean(axis=(0, 1, 2))` reduces over batch, height, and width simultaneously, leaving per-channel means of shape `(C,)`.\n- **`np.einsum('bij,bjk->bik', A, B)`**: Einstein summation notation expresses batched matrix multiplication, traces, and dot products with explicit axis names\u2014making tensor shape bugs almost impossible!\n\n---\n\n### Your Task\n1. Implement `nhwc_to_nchw(images)` converting a 4D `(N, H, W, C)` batch to `(N, C, H, W)` as a zero-copy view using `.transpose(...)`.\n2. Implement `channel_means(images_nhwc)` computing the mean pixel intensity for each channel across all images and spatial pixels (returning shape `(C,)`).\n3. Implement `batched_matmul(A, B)` multiplying batched matrices of shapes `(B, M, K)` and `(B, K, N)` into `(B, M, N)` using `np.einsum` (or `@`).",
   "predict_quiz": {
     "prompt": "Given a 4D image batch `imgs` of shape `(16, 64, 64, 3)` (N, H, W, C), what is the shape of `imgs.transpose(0, 3, 1, 2)` and does it copy memory?",
     "options": [
@@ -30,5 +30,19 @@
     "In `channel_means`, pass a tuple of axes: `images_nhwc.mean(axis=(0, 1, 2))`.",
     "In `batched_matmul`, return `np.einsum('bmk,bkn->bmn', A, B)`."
   ],
-  "solution_code": "import numpy as np\n\n\ndef nhwc_to_nchw(images: np.ndarray) -> np.ndarray:\n    \"\"\"Convert (N, H, W, C) image batch to (N, C, H, W) without copying bytes.\"\"\"\n    return images.transpose(0, 3, 1, 2)\n\n\ndef channel_means(images_nhwc: np.ndarray) -> np.ndarray:\n    \"\"\"Compute mean intensity per channel across (N, H, W), returning shape (C,).\"\"\"\n    return images_nhwc.mean(axis=(0, 1, 2))\n\n\ndef batched_matmul(A: np.ndarray, B: np.ndarray) -> np.ndarray:\n    \"\"\"Multiply batched matrices (B, M, K) x (B, K, N) -> (B, M, N) using np.einsum.\"\"\"\n    return np.einsum(\"bmk,bkn->bmn\", A, B)\n\n\nif __name__ == \"__main__\":\n    batch = np.zeros((4, 8, 8, 3), dtype=np.float32)\n    batch[..., 0] = 1.0\n    batch[..., 1] = 2.0\n    batch[..., 2] = 3.0\n    nchw = nhwc_to_nchw(batch)\n    print(\"NCHW shape:\", nchw.shape, \"Shares memory:\", np.shares_memory(batch, nchw))\n    print(\"Channel means:\", channel_means(batch))\n"
+  "solution_code": "import numpy as np\n\n\ndef nhwc_to_nchw(images: np.ndarray) -> np.ndarray:\n    \"\"\"Convert (N, H, W, C) image batch to (N, C, H, W) without copying bytes.\"\"\"\n    return images.transpose(0, 3, 1, 2)\n\n\ndef channel_means(images_nhwc: np.ndarray) -> np.ndarray:\n    \"\"\"Compute mean intensity per channel across (N, H, W), returning shape (C,).\"\"\"\n    return images_nhwc.mean(axis=(0, 1, 2))\n\n\ndef batched_matmul(A: np.ndarray, B: np.ndarray) -> np.ndarray:\n    \"\"\"Multiply batched matrices (B, M, K) x (B, K, N) -> (B, M, N) using np.einsum.\"\"\"\n    return np.einsum(\"bmk,bkn->bmn\", A, B)\n\n\nif __name__ == \"__main__\":\n    batch = np.zeros((4, 8, 8, 3), dtype=np.float32)\n    batch[..., 0] = 1.0\n    batch[..., 1] = 2.0\n    batch[..., 2] = 3.0\n    nchw = nhwc_to_nchw(batch)\n    print(\"NCHW shape:\", nchw.shape, \"Shares memory:\", np.shares_memory(batch, nchw))\n    print(\"Channel means:\", channel_means(batch))\n",
+  "resources": [
+    {
+      "title": "numpy.einsum Official Reference",
+      "url": "https://numpy.org/doc/stable/reference/generated/numpy.einsum.html",
+      "source": "NumPy Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "transpose, moveaxis & swapaxes Reference",
+      "url": "https://numpy.org/doc/stable/reference/routines.array-manipulation.html#transpose-like-operations",
+      "source": "NumPy Official Docs",
+      "kind": "docs"
+    }
+  ]
 }

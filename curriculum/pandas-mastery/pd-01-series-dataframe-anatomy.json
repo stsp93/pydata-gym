@@ -13,7 +13,7 @@
       "note": "Column arithmetic is vectorized; row-by-row `.iterrows()` is an anti-pattern."
     }
   ],
-  "mechanism_md": "## Columnar Storage & Automatic Index Alignment\n\nA Pandas `DataFrame` is a dictionary-like container of typed, contiguous **`Series`** columns sharing a single row **`Index`**:\n\n1. **Columnar memory**: Each column stores a homogeneous array (`float64`, `int64`, `str`/`object`, `category`), making column-wide vector arithmetic (`df[\"body_mass_kg\"] = df[\"body_mass_g\"] / 1000.0`) run in compiled kernels.\n2. **Label alignment**: Adding two `Series` (`s1 + s2`) aligns elements by **index label**, NOT position—propagating `NaN` wherever labels do not match.\n3. **Fast EDA inspection**: `df.shape`, `df.columns`, `df.dtypes`, `df.isna().sum()`, and `df.describe()` let you audit a dataset in milliseconds before writing any model code.\n\n---\n\n### Your Task (Using Real `penguins_data.csv`)\n1. Implement `audit_dataframe(df)` returning a dictionary:\n   - `\"n_rows\"`: integer row count\n   - `\"n_cols\"`: integer column count\n   - `\"numeric_cols\"`: alphabetically sorted list of numeric column names\n   - `\"missing_counts\"`: dict `{col: int(count)}` containing **only** columns with `> 0` missing values.\n2. Implement `align_and_sum(s1, s2)` adding two `Series` by index label while treating unmatched labels as `0.0` (so a label present in only one `Series` keeps its value instead of turning into `NaN` or `0.0`).",
+  "mechanism_md": "## Columnar Storage & Automatic Index Alignment\n\nA Pandas `DataFrame` is a dictionary-like container of typed, contiguous **`Series`** columns sharing a single row **`Index`**:\n\n1. **Columnar memory**: Each column stores a homogeneous array (`float64`, `int64`, `str`/`object`, `category`), making column-wide vector arithmetic (`df[\"body_mass_kg\"] = df[\"body_mass_g\"] / 1000.0`) run in compiled kernels.\n2. **Label alignment**: Adding two `Series` (`s1 + s2`) aligns elements by **index label**, NOT position\u2014propagating `NaN` wherever labels do not match.\n3. **Fast EDA inspection**: `df.shape`, `df.columns`, `df.dtypes`, `df.isna().sum()`, and `df.describe()` let you audit a dataset in milliseconds before writing any model code.\n\n---\n\n### Your Task (Using Real `penguins_data.csv`)\n1. Implement `audit_dataframe(df)` returning a dictionary:\n   - `\"n_rows\"`: integer row count\n   - `\"n_cols\"`: integer column count\n   - `\"numeric_cols\"`: alphabetically sorted list of numeric column names\n   - `\"missing_counts\"`: dict `{col: int(count)}` containing **only** columns with `> 0` missing values.\n2. Implement `align_and_sum(s1, s2)` adding two `Series` by index label while treating unmatched labels as `0.0` (so a label present in only one `Series` keeps its value instead of turning into `NaN` or `0.0`).",
   "predict_quiz": {
     "prompt": "Given `s1 = pd.Series([10, 20], index=['a', 'b'])` and `s2 = pd.Series([1, 2], index=['b', 'c'])`, what does `s1 + s2` produce?",
     "options": [
@@ -32,5 +32,24 @@
     "Use `df.select_dtypes(include='number')` to select numeric columns, `df.isna().sum()` to count missing values per column, and `Series.add(..., fill_value=...)` for label-aligned addition.",
     "Patterns: `sorted(df.select_dtypes(include='number').columns.tolist())`, `{col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0}`, and `s1.add(s2, fill_value=0.0)`."
   ],
-  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame) -> dict:\n    \"\"\"Return n_rows, n_cols, sorted numeric_cols, and missing_counts (>0 only).\"\"\"\n    missing = {col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0}\n    return {\n        \"n_rows\": int(df.shape[0]),\n        \"n_cols\": int(df.shape[1]),\n        \"numeric_cols\": sorted(df.select_dtypes(include=\"number\").columns.tolist()),\n        \"missing_counts\": missing,\n    }\n\n\ndef align_and_sum(s1: pd.Series, s2: pd.Series) -> pd.Series:\n    \"\"\"Add two Series by index label, treating missing labels as 0.0.\"\"\"\n    return s1.add(s2, fill_value=0.0)\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Audit:\", audit_dataframe(df))\n    s1 = pd.Series([10.0, 20.0], index=[\"a\", \"b\"])\n    s2 = pd.Series([1.0, 2.0], index=[\"b\", \"c\"])\n    print(\"Aligned sum:\\n\", align_and_sum(s1, s2))\n"
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame) -> dict:\n    \"\"\"Return n_rows, n_cols, sorted numeric_cols, and missing_counts (>0 only).\"\"\"\n    missing = {col: int(cnt) for col, cnt in df.isna().sum().items() if cnt > 0}\n    return {\n        \"n_rows\": int(df.shape[0]),\n        \"n_cols\": int(df.shape[1]),\n        \"numeric_cols\": sorted(df.select_dtypes(include=\"number\").columns.tolist()),\n        \"missing_counts\": missing,\n    }\n\n\ndef align_and_sum(s1: pd.Series, s2: pd.Series) -> pd.Series:\n    \"\"\"Add two Series by index label, treating missing labels as 0.0.\"\"\"\n    return s1.add(s2, fill_value=0.0)\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    print(\"Audit:\", audit_dataframe(df))\n    s1 = pd.Series([10.0, 20.0], index=[\"a\", \"b\"])\n    s2 = pd.Series([1.0, 2.0], index=[\"b\", \"c\"])\n    print(\"Aligned sum:\\n\", align_and_sum(s1, s2))\n",
+  "related_drills": [
+    "pd-001",
+    "pd-002",
+    "pd-003"
+  ],
+  "resources": [
+    {
+      "title": "10 Minutes to pandas",
+      "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+      "source": "Pandas Official Docs",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Intro to Data Structures (Series & DataFrame)",
+      "url": "https://pandas.pydata.org/docs/user_guide/dsintro.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    }
+  ]
 }

@@ -1,0 +1,55 @@
+{
+  "id": "np-11-modern-rng-monte-carlo-bootstrap",
+  "track": "numpy-mastery",
+  "module": "numpy-linalg",
+  "order": 8,
+  "estimated_minutes": 18,
+  "title": "Modern RNG (default_rng), Monte Carlo & Bootstrap CIs",
+  "from_other_langs": [
+    {
+      "concept": "Global vs Isolated RNG",
+      "other_lang": "Legacy `np.random.seed(42)` mutates global state",
+      "python": "`rng = np.random.default_rng(42)` (PCG64 Generator)",
+      "note": "Isolated `Generator` instances are thread-safe, statistically superior, and faster."
+    }
+  ],
+  "mechanism_md": "## Vectorized Simulation & Non-Parametric Uncertainty\n\nLegacy NumPy code relied on global `np.random.seed(...)` and `np.random.randn(...)`, which silently leaks state across library calls and uses an older Mersenne Twister generator. Modern NumPy (1.17+ / 2.x) recommends explicit **`rng = np.random.default_rng(seed)`** objects backed by the fast **PCG64** generator.\n\n### Vectorized Bootstrap Confidence Intervals (No Python Loops!)\nSuppose you evaluate a model's validation metric on $n$ samples and want a 95% confidence interval **without assuming Gaussian normality**. Instead of looping 2,000 times in Python:\n1. Draw a 2D matrix of bootstrap resamples in one C call: `samples = rng.choice(data, size=(n_boot, len(data)), replace=True)`.\n2. Compute the statistic along `axis=1`: `boot_stats = samples.mean(axis=1)`.\n3. Extract the empirical interval via `np.percentile(boot_stats, [2.5, 97.5])`.\n\n### Vectorized Permutation Test (Exact A/B Significance)\nTo test whether variant B genuinely beats variant A (`diff_obs = B.mean() - A.mean()`), pool both arrays, randomly permute indices across `n_perm` trials using `rng.permuted(...)`, and compute the fraction of random splits with `abs(diff) >= abs(diff_obs)`.\n\n---\n\n### Your Task\n1. Implement `bootstrap_mean_ci(data: np.ndarray, n_boot: int = 2000, alpha: float = 0.05, seed: int = 42) -> tuple[float, float, float]` returning `(point_estimate, ci_low, ci_high)` using `np.random.default_rng(seed)` and vectorized resampling.\n2. Implement `permutation_pvalue(group_a: np.ndarray, group_b: np.ndarray, n_perm: int = 2000, seed: int = 42) -> float` returning the two-sided Monte Carlo permutation p-value `((abs_perm_diffs >= abs(obs_diff)).sum() + 1) / (n_perm + 1)` using `rng.permuted`.",
+  "predict_quiz": {
+    "prompt": "Why does modern NumPy recommend `rng = np.random.default_rng(42)` over `np.random.seed(42)`?",
+    "options": [
+      "`np.random.seed` cannot generate floating-point numbers",
+      "`default_rng` creates an isolated, thread-safe PCG64 Generator instance that won't interfere with global RNG state in other modules",
+      "`default_rng` automatically runs on the GPU",
+      "`default_rng` produces truly non-deterministic hardware randomness even with a seed"
+    ],
+    "answer_index": 1,
+    "explanation": "Global `np.random.seed` mutates process-wide state so any library call shifts your stream. `default_rng(seed)` returns an isolated `Generator` using PCG64."
+  },
+  "starter_code": "import numpy as np\n\n\ndef bootstrap_mean_ci(\n    data: np.ndarray,\n    n_boot: int = 2000,\n    alpha: float = 0.05,\n    seed: int = 42,\n) -> tuple[float, float, float]:\n    \"\"\"Return (mean, ci_low, ci_high) via vectorized bootstrap using default_rng(seed).\"\"\"\n    pass\n\n\ndef permutation_pvalue(\n    group_a: np.ndarray,\n    group_b: np.ndarray,\n    n_perm: int = 2000,\n    seed: int = 42,\n) -> float:\n    \"\"\"Return two-sided permutation test p-value with +1 Laplace smoothing.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(0)\n    latencies = rng.exponential(scale=12.0, size=120)\n    print(\"Bootstrap 95% CI:\", bootstrap_mean_ci(latencies))\n    a = rng.normal(0.0, 1.0, size=60)\n    b = rng.normal(0.7, 1.0, size=60)\n    print(\"Permutation p-value:\", permutation_pvalue(a, b))\n",
+  "test_code": "import numpy as np\n\nrng = np.random.default_rng(7)\ndata = rng.normal(loc=50.0, scale=4.0, size=200)\nmean1, lo1, hi1 = bootstrap_mean_ci(data, n_boot=1500, alpha=0.05, seed=123)\nmean2, lo2, hi2 = bootstrap_mean_ci(data, n_boot=1500, alpha=0.05, seed=123)\nassert (mean1, lo1, hi1) == (mean2, lo2, hi2), \"Must be deterministic for a fixed seed\"\nassert np.isclose(mean1, data.mean())\nassert lo1 < mean1 < hi1\nassert 0.6 < (hi1 - lo1) < 1.8  # ~4 * SE = 4 * (4/sqrt(200)) ~= 1.13\n\n# Distinct groups -> tiny p-value\na = rng.normal(0.0, 1.0, size=50)\nb_diff = rng.normal(1.2, 1.0, size=50)\np_sig = permutation_pvalue(a, b_diff, n_perm=1000, seed=9)\nassert 0.0 < p_sig < 0.01\n\n# Identical distribution -> non-significant p-value\nb_same = rng.normal(0.0, 1.0, size=50)\np_null = permutation_pvalue(a, b_same, n_perm=1000, seed=9)\nassert p_null > 0.05\n",
+  "hints": [
+    "In `bootstrap_mean_ci`, convert `arr = np.asarray(data, dtype=float)`, instantiate `rng = np.random.default_rng(seed)`, draw `samples = rng.choice(arr, size=(n_boot, len(arr)), replace=True)`, compute `means = samples.mean(axis=1)`, and call `np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)])`.",
+    "In `permutation_pvalue`, concatenate `pooled = np.concatenate([a, b])`, broadcast it into shape `(n_perm, len(pooled))` via `np.broadcast_to(pooled, (n_perm, len(pooled)))`, and shuffle every row at once with `shuffled = rng.permuted(tiled, axis=1)`!",
+    "Split `shuffled[:, :n_a].mean(axis=1) - shuffled[:, n_a:].mean(axis=1)`, compare `np.abs(perm_diffs) >= abs(obs_diff)`, and return `float((count + 1) / (n_perm + 1))`."
+  ],
+  "solution_code": "import numpy as np\n\n\ndef bootstrap_mean_ci(\n    data: np.ndarray,\n    n_boot: int = 2000,\n    alpha: float = 0.05,\n    seed: int = 42,\n) -> tuple[float, float, float]:\n    \"\"\"Return (mean, ci_low, ci_high) via vectorized bootstrap using default_rng(seed).\"\"\"\n    arr = np.asarray(data, dtype=float)\n    rng = np.random.default_rng(seed)\n    resamples = rng.choice(arr, size=(n_boot, arr.size), replace=True)\n    boot_means = resamples.mean(axis=1)\n    lo, hi = np.percentile(boot_means, [100.0 * alpha / 2.0, 100.0 * (1.0 - alpha / 2.0)])\n    return float(arr.mean()), float(lo), float(hi)\n\n\ndef permutation_pvalue(\n    group_a: np.ndarray,\n    group_b: np.ndarray,\n    n_perm: int = 2000,\n    seed: int = 42,\n) -> float:\n    \"\"\"Return two-sided permutation test p-value with +1 Laplace smoothing.\"\"\"\n    a = np.asarray(group_a, dtype=float)\n    b = np.asarray(group_b, dtype=float)\n    obs_diff = abs(float(b.mean() - a.mean()))\n    pooled = np.concatenate([a, b])\n    rng = np.random.default_rng(seed)\n    tiled = np.broadcast_to(pooled, (n_perm, pooled.size))\n    shuffled = rng.permuted(tiled, axis=1)\n    n_a = a.size\n    perm_diffs = np.abs(shuffled[:, n_a:].mean(axis=1) - shuffled[:, :n_a].mean(axis=1))\n    exceed = int(np.sum(perm_diffs >= obs_diff))\n    return float((exceed + 1) / (n_perm + 1))\n\n\nif __name__ == \"__main__\":\n    rng = np.random.default_rng(0)\n    latencies = rng.exponential(scale=12.0, size=120)\n    print(\"Bootstrap 95% CI:\", bootstrap_mean_ci(latencies))\n    a = rng.normal(0.0, 1.0, size=60)\n    b = rng.normal(0.7, 1.0, size=60)\n    print(\"Permutation p-value:\", permutation_pvalue(a, b))\n",
+  "related_drills": [
+    "np100-094",
+    "np100-030",
+    "np100-042"
+  ],
+  "resources": [
+    {
+      "title": "NumPy Random Sampling (Generator / default_rng)",
+      "url": "https://numpy.org/doc/stable/reference/random/generator.html",
+      "source": "NumPy Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Official NumPy Tutorials",
+      "url": "https://numpy.org/numpy-tutorials/",
+      "source": "NumPy Tutorials (BSD-3)",
+      "kind": "tutorial"
+    }
+  ]
+}

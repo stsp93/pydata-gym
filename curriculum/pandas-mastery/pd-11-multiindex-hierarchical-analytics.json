@@ -1,0 +1,48 @@
+{
+  "id": "pd-11-multiindex-hierarchical-analytics",
+  "track": "pandas-mastery",
+  "module": "joins-reshaping-eda",
+  "order": 11,
+  "estimated_minutes": 18,
+  "title": "MultiIndex Hierarchical Indexing, .xs() & Cohort Shares",
+  "mechanism_md": "## Hierarchical `MultiIndex` Tables & Cross-Sections\n\nEvery multi-key `groupby(['region', 'category'])` produces a **`MultiIndex`**\u2014an index with multiple named levels. Rather than blindly calling `.reset_index()` everywhere, mastering `MultiIndex` unlocks concise hierarchical slicing, fast cross-sections, and clean wide/long reshaping.\n\n### Core `MultiIndex` Operations\n1. **Sorting before slicing (`sort_index()`)**: Lexicographic range slicing with `pd.IndexSlice` (`idx['East':'North', :]`) requires a sorted `MultiIndex`; otherwise Pandas raises `UnsortedIndexError`.\n2. **Cross-section `.xs(key, level='category')`**: Extracts every row matching a value on an **inner** level without verbose tuple slicing\u2014e.g. `mi_df.xs('Compute', level='category')` returns all regions for `'Compute'`!\n3. **Level-aware arithmetic (`groupby(level=0)` & `unstack()`)**:\n   - `unstack('category', fill_value=0)` pivots the inner index level into columns.\n   - Dividing each cell by its region total (`df['rev'] / df.groupby(level='region')['rev'].transform('sum')`) computes exact within-region shares aligned automatically by MultiIndex labels!\n\n---\n\n### Your Task\n1. Implement `build_region_category_summary(df: pd.DataFrame) -> pd.DataFrame` given clean orders with `['region', 'category', 'net_amount', 'units']`:\n   - Return a DataFrame indexed by a sorted `MultiIndex` `['region', 'category']` with columns `total_revenue` (sum of `net_amount`), `total_units` (sum of `units`), and `region_rev_share` (fraction of that region's total revenue, summing to `1.0` per region).\n2. Implement `extract_category_comparison(summary: pd.DataFrame, category: str) -> pd.Series` using `.xs(category, level='category')` returning the `total_revenue` Series indexed by `region`, sorted descending.\n3. Implement `revenue_matrix(summary: pd.DataFrame) -> pd.DataFrame` using `.unstack(level='category', fill_value=0.0)` to pivot `total_revenue` into a `region \u00d7 category` DataFrame.",
+  "predict_quiz": {
+    "prompt": "Given a DataFrame `mi` with MultiIndex levels `('region', 'category')`, what does `mi.xs('Compute', level='category')` return?",
+    "options": [
+      "Only the first row where category is `'Compute'`",
+      "A DataFrame of all rows where level `'category' == 'Compute'`, indexed by `'region'`",
+      "A boolean mask of the same shape as `mi`",
+      "It raises `KeyError` because `'category'` is not level 0"
+    ],
+    "answer_index": 1,
+    "explanation": "`.xs(key, level=...)` selects a cross-section at any named or numbered level (outer OR inner) and drops that level from the resulting index."
+  },
+  "starter_code": "import pandas as pd\n\n\ndef build_region_category_summary(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return MultiIndex ['region', 'category'] summary with total_revenue, total_units, region_rev_share.\"\"\"\n    pass\n\n\ndef extract_category_comparison(summary: pd.DataFrame, category: str) -> pd.Series:\n    \"\"\"Use .xs() to extract total_revenue across regions for a single category, sorted descending.\"\"\"\n    pass\n\n\ndef revenue_matrix(summary: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Unstack total_revenue into a region x category matrix with 0.0 fill.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    sample = pd.DataFrame({\n        \"region\": [\"North\", \"North\", \"South\", \"South\"],\n        \"category\": [\"Compute\", \"Storage\", \"Compute\", \"Storage\"],\n        \"net_amount\": [300.0, 100.0, 50.0, 150.0],\n        \"units\": [3, 2, 1, 5],\n    })\n    s = build_region_category_summary(sample)\n    if s is not None:\n        print(s)\n        print(\"\\nCompute across regions:\\n\", extract_category_comparison(s, \"Compute\"))\n        print(\"\\nRevenue Matrix:\\n\", revenue_matrix(s))\n",
+  "test_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"region\": [\"South\", \"North\", \"North\", \"South\", \"East\"],\n    \"category\": [\"Compute\", \"Compute\", \"Storage\", \"Storage\", \"Compute\"],\n    \"net_amount\": [200.0, 300.0, 100.0, 200.0, 500.0],\n    \"units\": [2, 3, 1, 4, 5],\n})\n\nsummary = build_region_category_summary(df)\nassert isinstance(summary.index, pd.MultiIndex)\nassert list(summary.index.names) == [\"region\", \"category\"]\nassert summary.index.is_monotonic_increasing\nassert list(summary.columns) == [\"total_revenue\", \"total_units\", \"region_rev_share\"]\nassert np.isclose(summary.loc[(\"North\", \"Compute\"), \"region_rev_share\"], 0.75)\nassert np.isclose(summary.loc[(\"North\", \"Storage\"), \"region_rev_share\"], 0.25)\nassert np.allclose(summary.groupby(level=\"region\")[\"region_rev_share\"].sum(), 1.0)\n\ncomp = extract_category_comparison(summary, \"Compute\")\nassert list(comp.index) == [\"East\", \"North\", \"South\"]\nassert list(comp.values) == [500.0, 300.0, 200.0]\n\nmat = revenue_matrix(summary)\nassert mat.loc[\"East\", \"Storage\"] == 0.0\nassert mat.loc[\"North\", \"Compute\"] == 300.0\n",
+  "hints": [
+    "Group with `df.groupby(['region', 'category']).agg(total_revenue=('net_amount', 'sum'), total_units=('units', 'sum')).sort_index()`.",
+    "Add `region_rev_share = summary['total_revenue'] / summary.groupby(level='region')['total_revenue'].transform('sum')`.",
+    "Use `summary.xs(category, level='category')['total_revenue'].sort_values(ascending=False)` and `summary['total_revenue'].unstack(level='category', fill_value=0.0)`."
+  ],
+  "solution_code": "import pandas as pd\n\n\ndef build_region_category_summary(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return MultiIndex ['region', 'category'] summary with total_revenue, total_units, region_rev_share.\"\"\"\n    summary = (\n        df.groupby([\"region\", \"category\"])\n        .agg(total_revenue=(\"net_amount\", \"sum\"), total_units=(\"units\", \"sum\"))\n        .sort_index()\n    )\n    region_totals = summary.groupby(level=\"region\")[\"total_revenue\"].transform(\"sum\")\n    summary[\"region_rev_share\"] = summary[\"total_revenue\"] / region_totals\n    return summary[[\"total_revenue\", \"total_units\", \"region_rev_share\"]]\n\n\ndef extract_category_comparison(summary: pd.DataFrame, category: str) -> pd.Series:\n    \"\"\"Use .xs() to extract total_revenue across regions for a single category, sorted descending.\"\"\"\n    return summary.xs(category, level=\"category\")[\"total_revenue\"].sort_values(ascending=False)\n\n\ndef revenue_matrix(summary: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Unstack total_revenue into a region x category matrix with 0.0 fill.\"\"\"\n    return summary[\"total_revenue\"].unstack(level=\"category\", fill_value=0.0)\n\n\nif __name__ == \"__main__\":\n    sample = pd.DataFrame({\n        \"region\": [\"North\", \"North\", \"South\", \"South\"],\n        \"category\": [\"Compute\", \"Storage\", \"Compute\", \"Storage\"],\n        \"net_amount\": [300.0, 100.0, 50.0, 150.0],\n        \"units\": [3, 2, 1, 5],\n    })\n    s = build_region_category_summary(sample)\n    print(s)\n    print(\"\\nCompute across regions:\\n\", extract_category_comparison(s, \"Compute\"))\n    print(\"\\nRevenue Matrix:\\n\", revenue_matrix(s))\n",
+  "related_drills": [
+    "pd-046",
+    "pd-047",
+    "pd-048",
+    "pd-049"
+  ],
+  "resources": [
+    {
+      "title": "Pandas MultiIndex / Advanced Indexing Guide",
+      "url": "https://pandas.pydata.org/docs/user_guide/advanced.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "100 Pandas Puzzles (MIT)",
+      "url": "https://github.com/ajcr/100-pandas-puzzles",
+      "source": "ajcr/100-pandas-puzzles",
+      "kind": "tutorial"
+    }
+  ]
+}

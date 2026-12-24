@@ -1,0 +1,47 @@
+{
+  "id": "pd-13-dirty-data-audit-capstone",
+  "track": "pandas-mastery",
+  "module": "joins-reshaping-eda",
+  "order": 13,
+  "estimated_minutes": 22,
+  "title": "Capstone: End-to-End Dirty Tabular Data Audit & Winsorization",
+  "mechanism_md": "## Production Data-Quality Auditing Before Modeling\n\nReal CSV exports arrive with **duplicate primary keys**, **inconsistent string casing/whitespace**, **unparsed currency strings**, **missing numeric values**, and **extreme outliers** that wreck linear models and summary means.\n\nIn this capstone you combine everything in Track 3 on `auto_mpg_clean.csv` and `retail_events.csv`:\n1. **Schema & Duplicate Audit**: Count exact/primary-key duplicates, per-column missing fractions, and detect unparsed numeric strings.\n2. **Vectorized Text Extraction**: Extract car brand (`make`) from `model_name` (first whitespace token, standardized lowercase, fixing common typos like `'chevy' -> 'chevrolet'`, `'vw' -> 'volkswagen'`).\n3. **Winsorization (`clip(lower=q_lo, upper=q_hi)`)**: Cap extreme tails at empirical quantiles (e.g., 1st and 99th percentile) rather than deleting entire rows\u2014preserving sample size while bounding leverage.\n\n---\n\n### Your Task\n1. Implement `audit_dataframe(df: pd.DataFrame, id_col: str | None = None) -> dict` returning:\n   - `\"n_rows\"`: `int(len(df))`\n   - `\"n_cols\"`: `int(len(df.columns))`\n   - `\"duplicate_rows\"`: count of duplicate rows (using `subset=[id_col]` if `id_col` is given, else full row duplicates)\n   - `\"missing_pct\"`: dict mapping only columns with `> 0` missing values to their rounded percentage `round(100 * na_count / len(df), 2)`.\n2. Implement `prepare_auto_mpg_features(df: pd.DataFrame) -> pd.DataFrame` on `auto_mpg_clean.csv`:\n   - Drop rows with missing `mpg`; impute missing `horsepower` with the median horsepower **within each `cylinders` group** (`groupby('cylinders')['horsepower'].transform('median')`).\n   - Extract `make` as the lowercased first word of `model_name`, normalizing `{'chevy': 'chevrolet', 'vw': 'volkswagen', 'toyouta': 'toyota'}`.\n   - Add `power_to_weight = horsepower / weight` and winsorize `power_to_weight` to its `[0.02, 0.98]` quantile bounds using `.clip(...)`.",
+  "predict_quiz": {
+    "prompt": "How does winsorization (`s.clip(lower=q01, upper=q99)`) differ from outlier trimming (`df[s.between(q01, q99)]`)?",
+    "options": [
+      "Winsorization replaces extreme values with `NaN`",
+      "Winsorization caps extreme values at the quantile thresholds while keeping every row; trimming deletes the outlier rows",
+      "Winsorization sorts the DataFrame permanently",
+      "Trimming keeps all rows and scales them by standard deviation"
+    ],
+    "answer_index": 1,
+    "explanation": "Winsorization retains all rows (important when other columns in those rows hold valuable signals) by clamping tail values to `[q_low, q_high]`."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\nRETAIL_CSV = DATA_DIR / \"retail_events.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame, id_col: str | None = None) -> dict:\n    \"\"\"Return a structured data-quality report dict.\"\"\"\n    pass\n\n\ndef prepare_auto_mpg_features(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Impute horsepower by cylinder median, normalize brand make, and winsorize power_to_weight.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    retail = pd.read_csv(RETAIL_CSV)\n    print(\"Retail audit:\", audit_dataframe(retail, id_col=\"order_id\"))\n    mpg = pd.read_csv(MPG_CSV)\n    print(\"MPG audit:\", audit_dataframe(mpg))\n    clean = prepare_auto_mpg_features(mpg)\n    if clean is not None:\n        print(clean[[\"mpg\", \"cylinders\", \"horsepower\", \"make\", \"power_to_weight\"]].head())\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndata_dir = Path(os.environ[\"LAB_DATA_DIR\"])\nretail = pd.read_csv(data_dir / \"retail_events.csv\")\nrep = audit_dataframe(retail, id_col=\"order_id\")\nassert rep[\"n_rows\"] == 420 and rep[\"n_cols\"] == 9\nassert rep[\"duplicate_rows\"] == 10\nassert \"discount_pct\" in rep[\"missing_pct\"] and \"order_id\" not in rep[\"missing_pct\"]\n\nmpg = pd.read_csv(data_dir / \"auto_mpg_clean.csv\")\nmpg_rep = audit_dataframe(mpg)\nassert mpg_rep[\"missing_pct\"][\"horsepower\"] > 1.0\n\nclean = prepare_auto_mpg_features(mpg)\nassert len(clean) == len(mpg)\nassert clean[\"horsepower\"].isna().sum() == 0\nassert \"chevy\" not in set(clean[\"make\"]) and \"vw\" not in set(clean[\"make\"])\nassert \"chevrolet\" in set(clean[\"make\"]) and \"volkswagen\" in set(clean[\"make\"])\nraw_p2w = clean[\"horsepower\"] / clean[\"weight\"]\nlo, hi = raw_p2w.quantile([0.02, 0.98])\nassert clean[\"power_to_weight\"].min() >= lo - 1e-12\nassert clean[\"power_to_weight\"].max() <= hi + 1e-12\nassert clean[\"power_to_weight\"].max() < raw_p2w.max()\n",
+  "hints": [
+    "In `audit_dataframe`, compute `dup = int(df.duplicated(subset=[id_col]).sum()) if id_col else int(df.duplicated().sum())` and iterate `df.isna().sum()` to populate `missing_pct` only when `cnt > 0`.",
+    "In `prepare_auto_mpg_features`, impute via `hp_med = out.groupby('cylinders')['horsepower'].transform('median'); out['horsepower'] = out['horsepower'].fillna(hp_med)`.",
+    "Extract `make = out['model_name'].str.strip().str.split().str[0].str.lower().replace({'chevy': 'chevrolet', 'vw': 'volkswagen', 'toyouta': 'toyota'})`, then compute `p2w = out['horsepower'] / out['weight']`, get `lo, hi = p2w.quantile([0.02, 0.98])`, and assign `p2w.clip(lo, hi)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\nRETAIL_CSV = DATA_DIR / \"retail_events.csv\"\n\n\ndef audit_dataframe(df: pd.DataFrame, id_col: str | None = None) -> dict:\n    \"\"\"Return a structured data-quality report dict.\"\"\"\n    n_rows, n_cols = df.shape\n    dup = int(df.duplicated(subset=[id_col]).sum()) if id_col else int(df.duplicated().sum())\n    missing_pct = {\n        str(col): round(100.0 * int(cnt) / n_rows, 2)\n        for col, cnt in df.isna().sum().items()\n        if int(cnt) > 0 and n_rows > 0\n    }\n    return {\n        \"n_rows\": int(n_rows),\n        \"n_cols\": int(n_cols),\n        \"duplicate_rows\": dup,\n        \"missing_pct\": missing_pct,\n    }\n\n\ndef prepare_auto_mpg_features(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Impute horsepower by cylinder median, normalize brand make, and winsorize power_to_weight.\"\"\"\n    out = df.dropna(subset=[\"mpg\"]).copy()\n    hp_med = out.groupby(\"cylinders\")[\"horsepower\"].transform(\"median\")\n    out[\"horsepower\"] = out[\"horsepower\"].fillna(hp_med)\n    alias_map = {\"chevy\": \"chevrolet\", \"vw\": \"volkswagen\", \"toyouta\": \"toyota\"}\n    out[\"make\"] = (\n        out[\"model_name\"]\n        .astype(str)\n        .str.strip()\n        .str.split()\n        .str[0]\n        .str.lower()\n        .replace(alias_map)\n    )\n    p2w = out[\"horsepower\"] / out[\"weight\"]\n    lo, hi = p2w.quantile([0.02, 0.98])\n    out[\"power_to_weight\"] = p2w.clip(lower=lo, upper=hi)\n    return out.reset_index(drop=True)\n\n\nif __name__ == \"__main__\":\n    retail = pd.read_csv(RETAIL_CSV)\n    print(\"Retail audit:\", audit_dataframe(retail, id_col=\"order_id\"))\n    mpg = pd.read_csv(MPG_CSV)\n    print(\"MPG audit:\", audit_dataframe(mpg))\n    clean = prepare_auto_mpg_features(mpg)\n    print(clean[[\"mpg\", \"cylinders\", \"horsepower\", \"make\", \"power_to_weight\"]].head())\n",
+  "related_drills": [
+    "pd-055",
+    "pd-060",
+    "pd-075"
+  ],
+  "resources": [
+    {
+      "title": "Pandas Working with Missing Data & Cleaning",
+      "url": "https://pandas.pydata.org/docs/user_guide/missing_data.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "guipsamora/pandas_exercises (BSD-3)",
+      "url": "https://github.com/guipsamora/pandas_exercises",
+      "source": "pandas_exercises",
+      "kind": "tutorial"
+    }
+  ]
+}

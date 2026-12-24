@@ -32,5 +32,24 @@
     "Select columns safely in one `.loc` call: `return df.loc[mask, ['species', 'island', 'flipper_length_mm', 'body_mass_g']].copy()`.",
     "In `add_size_tier`, start with `out = df.copy()`, then set `out['size_tier'] = np.where(out['body_mass_g'] >= 4500, 'large', 'standard')` and `out['bill_ratio'] = out['bill_length_mm'] / out['bill_depth_mm']`."
   ],
-  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef filter_heavy_island_penguins(df: pd.DataFrame, island: str, min_mass_g: float) -> pd.DataFrame:\n    \"\"\"Filter rows on `island` with body_mass_g >= min_mass_g and select 4 key columns.\"\"\"\n    mask = (df[\"island\"] == island) & (df[\"body_mass_g\"] >= min_mass_g)\n    cols = [\"species\", \"island\", \"flipper_length_mm\", \"body_mass_g\"]\n    return df.loc[mask, cols].copy()\n\n\ndef add_size_tier(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy of df with 'size_tier' ('large' if >=4500g else 'standard') and 'bill_ratio'.\"\"\"\n    out = df.copy()\n    out[\"size_tier\"] = np.where(out[\"body_mass_g\"] >= 4500, \"large\", \"standard\")\n    out[\"bill_ratio\"] = out[\"bill_length_mm\"] / out[\"bill_depth_mm\"]\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    heavy = filter_heavy_island_penguins(df, \"Biscoe\", 5500)\n    print(f\"Heavy Biscoe penguins: {len(heavy)}\")\n    print(add_size_tier(df)[[\"species\", \"body_mass_g\", \"size_tier\", \"bill_ratio\"]].head())\n"
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\n\n\ndef filter_heavy_island_penguins(df: pd.DataFrame, island: str, min_mass_g: float) -> pd.DataFrame:\n    \"\"\"Filter rows on `island` with body_mass_g >= min_mass_g and select 4 key columns.\"\"\"\n    mask = (df[\"island\"] == island) & (df[\"body_mass_g\"] >= min_mass_g)\n    cols = [\"species\", \"island\", \"flipper_length_mm\", \"body_mass_g\"]\n    return df.loc[mask, cols].copy()\n\n\ndef add_size_tier(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Return a copy of df with 'size_tier' ('large' if >=4500g else 'standard') and 'bill_ratio'.\"\"\"\n    out = df.copy()\n    out[\"size_tier\"] = np.where(out[\"body_mass_g\"] >= 4500, \"large\", \"standard\")\n    out[\"bill_ratio\"] = out[\"bill_length_mm\"] / out[\"bill_depth_mm\"]\n    return out\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    heavy = filter_heavy_island_penguins(df, \"Biscoe\", 5500)\n    print(f\"Heavy Biscoe penguins: {len(heavy)}\")\n    print(add_size_tier(df)[[\"species\", \"body_mass_g\", \"size_tier\", \"bill_ratio\"]].head())\n",
+  "related_drills": [
+    "pd-004",
+    "pd-006",
+    "pd-044"
+  ],
+  "resources": [
+    {
+      "title": "Indexing and Selecting Data (.loc / .iloc)",
+      "url": "https://pandas.pydata.org/docs/user_guide/indexing.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Pandas Official Data Wrangling Cheat Sheet",
+      "url": "https://pandas.pydata.org/Pandas_Cheat_Sheet.pdf",
+      "source": "Pandas Official Docs",
+      "kind": "cheatsheet"
+    }
+  ]
 }

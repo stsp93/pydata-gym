@@ -4,7 +4,7 @@
       "id": "python-zero",
       "title": "Python Fast-Track",
       "short_title": "Python for Developers",
-      "description": "Fast, mechanism-first Python for developers coming from C, C++, Java, C#, JS/TS, PHP, or Go (assumes variables, conditionals, loops, and functions—no beginner fluff). Master CPython's reference model, strings, numeric precision, collections, generators, decorators, dataclasses, and data-prep idioms.",
+      "description": "Fast, mechanism-first Python for developers coming from C, C++, Java, C#, JS/TS, PHP, or Go (assumes variables, conditionals, loops, and functions—no beginner fluff). Master CPython's reference model, regex, collections/itertools, generators, decorators, typing Protocols, dataclasses, and CSV ETL.",
       "status": "active",
       "order": 1,
       "accent": "emerald",
@@ -33,7 +33,7 @@
       "id": "numpy-mastery",
       "title": "NumPy Mastery",
       "short_title": "NumPy Mastery",
-      "description": "Master contiguous buffers, strides, zero-copy views, boolean masks, broadcasting, vectorization benchmarks, and linear algebra (SVD, eigenvalues, covariance) linked to NumPy 100.",
+      "description": "Master contiguous buffers, strides, zero-copy views, boolean masks, broadcasting, vectorization benchmarks, modern RNG/bootstrapping, linear algebra (SVD/PCA), 2D kernels, and pure-NumPy ML from scratch.",
       "status": "active",
       "order": 2,
       "accent": "sky",
@@ -68,7 +68,7 @@
       "id": "pandas-mastery",
       "title": "Pandas Mastery",
       "short_title": "Pandas Mastery",
-      "description": "Columnar Series/DataFrames, label alignment, .loc/.iloc filtering, missing-data imputation, GroupBy & Matplotlib diagnostics, time-series rolling windows, and memory/chunk optimization on real datasets.",
+      "description": "Columnar Series/DataFrames, Copy-on-Write method chaining, .loc/.iloc filtering, imputation, GroupBy, MultiIndex, time-series rolling & merge_asof joins, memory optimization, and dirty-data auditing on real datasets.",
       "status": "active",
       "order": 3,
       "accent": "violet",
@@ -103,7 +103,7 @@
       "id": "matplotlib-viz",
       "title": "Matplotlib & Data Visualization",
       "short_title": "Matplotlib & Viz",
-      "description": "Master Matplotlib's Figure/Axes/Artist architecture, multi-axes GridSpec layouts, coordinate transforms, 3D loss surfaces, and publication-grade visual storytelling.",
+      "description": "Master Matplotlib's Figure/Axes/Artist architecture, distribution & uncertainty diagnostics, multi-axes GridSpec layouts, coordinate transforms, 3D loss surfaces, ML decision boundaries, and publication-grade visual storytelling.",
       "status": "active",
       "order": 4,
       "accent": "cyan",
@@ -132,16 +132,34 @@
       "id": "core-ml",
       "title": "Core Machine Learning (Scikit-learn)",
       "short_title": "Core ML (sklearn)",
-      "description": "Bridge NumPy & Pandas into production Scikit-learn models: estimator API, leak-free splits, binary classification metrics & ROC curves, and ColumnTransformer Pipelines.",
+      "description": "End-to-end production Scikit-learn: leak-free ColumnTransformer Pipelines, regression & regularization, imbalanced thresholds, non-i.i.d. CV pitfalls, hyperparameter tuning, HistGradientBoosting, permutation importance, and PCA/clustering.",
       "status": "active",
       "order": 5,
       "accent": "rose",
       "modules": [
         {
           "id": "sklearn-foundations",
-          "title": "Estimator API, Splits & Evaluation",
-          "description": "Fit/transform/predict contract, stratified splits, confusion matrices, ROC-AUC, and leak-free pipelines.",
+          "title": "Estimator API, Splits & Pipelines",
+          "description": "Fit/transform/predict contract, stratified splits, ROC/confusion diagnostics, ColumnTransformer Pipelines, and pandas output.",
           "order": 1
+        },
+        {
+          "id": "regression-regularization",
+          "title": "Regression, Regularization & Thresholds",
+          "description": "Linear/polynomial regression, target transforms, Ridge/Lasso/ElasticNet shrinkage, PR curves, and decision threshold tuning.",
+          "order": 2
+        },
+        {
+          "id": "validation-tuning",
+          "title": "Validation Curves, CV Pitfalls & Tuning",
+          "description": "Bias–variance diagnostics, GroupKFold & TimeSeriesSplit leakage prevention, Grid/RandomizedSearchCV, and nested CV.",
+          "order": 3
+        },
+        {
+          "id": "trees-ensembles-unsupervised",
+          "title": "Trees, Ensembles, Inspection & Unsupervised",
+          "description": "Decision Trees, Random Forests, HistGradientBoosting, permutation_importance, PCA variance reduction, and KMeans/DBSCAN.",
+          "order": 4
         }
       ]
     }

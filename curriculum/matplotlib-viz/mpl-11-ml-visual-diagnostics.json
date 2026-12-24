@@ -1,0 +1,47 @@
+{
+  "id": "mpl-11-ml-visual-diagnostics",
+  "track": "matplotlib-viz",
+  "module": "storytelling-3d-styles",
+  "order": 11,
+  "estimated_minutes": 20,
+  "title": "ML Visual Diagnostics: Decision Boundaries & Calibration Curves",
+  "mechanism_md": "## Visualizing What Your Classifier Actually Learned\n\nAccuracy numbers hide *geometry* and *probability quality*. Two indispensable ML diagnostic plots combine NumPy grids, Scikit-learn `predict_proba`, and Matplotlib artists:\n\n### 1. 2D Classifier Decision Boundary (`np.meshgrid` + `contourf`)\n1. Build a dense grid spanning feature ranges `[x0_min - pad, x0_max + pad]` and `[x1_min - pad, x1_max + pad]`.\n2. Flatten with `np.c_[xx.ravel(), yy.ravel()]`, score `Z = clf.predict_proba(grid)[:, 1].reshape(xx.shape)`.\n3. Shade probability regions with `ax.contourf(xx, yy, Z, levels=20, cmap='RdBu', alpha=0.6)`, draw the exact `p = 0.5` decision boundary with `ax.contour(xx, yy, Z, levels=[0.5], colors='black')`, and overlay the true data points via `ax.scatter(...)`.\n\n### 2. Probability Reliability (Calibration) Diagram\nWhen a model predicts `p = 0.80`, do 80% of those cases actually belong to the positive class? Plotting `calibration_curve(y_true, y_prob, n_bins=8)` against the diagonal `y = x` reveals overconfident vs. well-calibrated classifiers immediately!\n\n---\n\n### Your Task\nImplement `plot_ml_diagnostic_pair(X_2d, y, clf) -> plt.Figure` given a 2D binary dataset `(X_2d, y)` and a fitted classifier `clf` supporting `predict_proba`:\n1. Create `fig, (ax_bound, ax_cal) = plt.subplots(1, 2, figsize=(10.5, 4.2), layout='constrained')`.\n2. **Left (`ax_bound`)**: Compute a `60 \u00d7 60` meshgrid over `X_2d`, render probability contours via `ax_bound.contourf(..., cmap='RdBu', alpha=0.55)`, draw the `levels=[0.5]` contour line, and scatter `X_2d` colored by `y`.\n3. **Right (`ax_cal`)**: Compute `prob_true, prob_pred = calibration_curve(y, clf.predict_proba(X_2d)[:, 1], n_bins=6)`, plot the dashed perfect-calibration diagonal `[0, 1]` vs `[0, 1]`, and plot `(prob_pred, prob_true)` with markers (`marker='o'`) and a legend.",
+  "predict_quiz": {
+    "prompt": "On a calibration (reliability) curve where `Mean Predicted Probability` is on the x-axis and `Fraction of Positives` is on the y-axis, what does a curve lying well BELOW the diagonal at `x = 0.9` mean?",
+    "options": [
+      "The model is under-confident and predicts probabilities that are too low",
+      "The model is over-confident: when it predicts 90% probability, far fewer than 90% are actually positive",
+      "The model has 90% recall",
+      "The dataset has 90% positive examples"
+    ],
+    "answer_index": 1,
+    "explanation": "If the x-axis says predicted probability is 0.90 but the observed positive fraction (y-axis) is only 0.60, the model's probabilities are over-confident."
+  },
+  "starter_code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.datasets import make_moons\nfrom sklearn.ensemble import RandomForestClassifier\n\n\ndef plot_ml_diagnostic_pair(X_2d: np.ndarray, y: np.ndarray, clf) -> plt.Figure:\n    \"\"\"Plot 2D probability decision boundary alongside a calibration reliability curve.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    X, y = make_moons(n_samples=260, noise=0.28, random_state=42)\n    clf = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=42).fit(X, y)\n    fig = plot_ml_diagnostic_pair(X, y, clf)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import matplotlib.figure\nfrom sklearn.datasets import make_moons\nfrom sklearn.linear_model import LogisticRegression\n\nX, y = make_moons(n_samples=200, noise=0.25, random_state=7)\nclf = LogisticRegression().fit(X, y)\nfig = plot_ml_diagnostic_pair(X, y, clf)\nassert isinstance(fig, matplotlib.figure.Figure)\nassert len(fig.axes) == 2\nax_bound, ax_cal = fig.axes\n\n# Decision boundary panel has contour collections + scatter points\nassert len(ax_bound.collections) >= 2\nassert len(ax_bound.get_title()) > 0\n\n# Calibration panel has reference diagonal + reliability curve + legend\nassert len(ax_cal.lines) >= 2\nassert ax_cal.get_legend() is not None\n",
+  "hints": [
+    "Build the grid: `xx, yy = np.meshgrid(np.linspace(X_2d[:, 0].min() - 0.5, X_2d[:, 0].max() + 0.5, 60), np.linspace(X_2d[:, 1].min() - 0.5, X_2d[:, 1].max() + 0.5, 60))` and score `Z = clf.predict_proba(np.c_[xx.ravel(), yy.ravel()])[:, 1].reshape(xx.shape)`.",
+    "Plot `ax_bound.contourf(xx, yy, Z, levels=20, cmap='RdBu', alpha=0.55)`, `ax_bound.contour(xx, yy, Z, levels=[0.5], colors='black', linewidths=1.5)`, and `ax_bound.scatter(X_2d[:, 0], X_2d[:, 1], c=y, cmap='RdBu', edgecolors='k', s=22)`.",
+    "On `ax_cal`, call `prob_true, prob_pred = calibration_curve(y, clf.predict_proba(X_2d)[:, 1], n_bins=6)`, plot `[0, 1], [0, 1]` with `linestyle='--'`, then `ax_cal.plot(prob_pred, prob_true, marker='o', label='Classifier')` and `ax_cal.legend()`."
+  ],
+  "solution_code": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.datasets import make_moons\nfrom sklearn.ensemble import RandomForestClassifier\n\n\ndef plot_ml_diagnostic_pair(X_2d: np.ndarray, y: np.ndarray, clf) -> plt.Figure:\n    \"\"\"Plot 2D probability decision boundary alongside a calibration reliability curve.\"\"\"\n    xx, yy = np.meshgrid(\n        np.linspace(X_2d[:, 0].min() - 0.5, X_2d[:, 0].max() + 0.5, 60),\n        np.linspace(X_2d[:, 1].min() - 0.5, X_2d[:, 1].max() + 0.5, 60),\n    )\n    grid = np.c_[xx.ravel(), yy.ravel()]\n    Z = clf.predict_proba(grid)[:, 1].reshape(xx.shape)\n\n    fig, (ax_bound, ax_cal) = plt.subplots(1, 2, figsize=(10.5, 4.2), layout=\"constrained\")\n\n    ax_bound.contourf(xx, yy, Z, levels=20, cmap=\"RdBu\", alpha=0.55)\n    ax_bound.contour(xx, yy, Z, levels=[0.5], colors=\"#0f172a\", linewidths=1.6)\n    ax_bound.scatter(X_2d[:, 0], X_2d[:, 1], c=y, cmap=\"RdBu\", edgecolors=\"#0f172a\", s=24, alpha=0.9)\n    ax_bound.set_title(\"Decision Boundary (p = 0.5 Contour)\")\n    ax_bound.set_xlabel(\"Feature 1\")\n    ax_bound.set_ylabel(\"Feature 2\")\n\n    probs = clf.predict_proba(X_2d)[:, 1]\n    prob_true, prob_pred = calibration_curve(y, probs, n_bins=6)\n    ax_cal.plot([0, 1], [0, 1], linestyle=\"--\", color=\"#64748b\", label=\"Perfectly calibrated\")\n    ax_cal.plot(prob_pred, prob_true, marker=\"o\", linewidth=2, color=\"#0284c7\", label=\"Classifier\")\n    ax_cal.set_xlim(0, 1)\n    ax_cal.set_ylim(0, 1)\n    ax_cal.set_xlabel(\"Mean Predicted Probability\")\n    ax_cal.set_ylabel(\"Observed Positive Fraction\")\n    ax_cal.set_title(\"Calibration Reliability Diagram\")\n    ax_cal.legend(frameon=False)\n    ax_cal.grid(True, linestyle=\"--\", alpha=0.3)\n\n    return fig\n\n\nif __name__ == \"__main__\":\n    X, y = make_moons(n_samples=260, noise=0.28, random_state=42)\n    clf = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=42).fit(X, y)\n    fig = plot_ml_diagnostic_pair(X, y, clf)\n    plt.show()\n",
+  "related_drills": [
+    "mpl-035",
+    "mpl-038",
+    "mpl-040"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn Visualizations & DecisionBoundaryDisplay",
+      "url": "https://scikit-learn.org/stable/visualizations.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Probability Calibration User Guide",
+      "url": "https://scikit-learn.org/stable/modules/calibration.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

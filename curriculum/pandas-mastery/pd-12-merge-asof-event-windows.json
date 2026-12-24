@@ -1,0 +1,47 @@
+{
+  "id": "pd-12-merge-asof-event-windows",
+  "track": "pandas-mastery",
+  "module": "groupby-timeseries",
+  "order": 7,
+  "estimated_minutes": 20,
+  "title": "Point-in-Time Joins (pd.merge_asof) & Exponential Windows (ewm)",
+  "mechanism_md": "## Leak-Free Point-in-Time Feature Joins (`pd.merge_asof`)\n\nIn finance, IoT telemetry, and ML feature stores, events rarely share **exact** timestamps: an order arrives at `09:05:13`, while the FX quote or sensor heartbeat was logged at `09:04:50`. A standard `pd.merge(on='timestamp')` matches **zero rows**.\n\n### How `pd.merge_asof` Solves Asynchronous Timestamps Without Look-Ahead Bias\n```python\npd.merge_asof(\n    orders.sort_values('timestamp'),\n    quotes.sort_values('timestamp'),\n    on='timestamp',\n    by='region',                 # exact match on entity/group key\n    direction='backward',        # ONLY match quote_time <= order_time (zero future leakage!)\n    tolerance=pd.Timedelta('2h') # leave NaN if the most recent quote is stale\n)\n```\n- **Critical precondition**: Both DataFrames MUST be sorted ascending by the `on` key (`timestamp`), otherwise Pandas raises `ValueError: left keys must be sorted`.\n- **Why `direction='backward'` matters for ML**: `direction='nearest'` or `'forward'` peeks into **future** quotes that didn't exist yet when the order happened\u2014causing subtle look-ahead leakage!\n\n### Exponentially Weighted Moving Averages (`.ewm(span=...)`)\nUnlike a rectangular rolling window that weights yesterday and 30 days ago equally, `.ewm(span=k, adjust=False).mean()` decays older observations exponentially\u2014reacting faster to regime shifts while remaining causal.\n\n---\n\n### Your Task\n1. Implement `attach_latest_quotes(trades: pd.DataFrame, quotes: pd.DataFrame, max_age: str = '10min') -> pd.DataFrame`:\n   - Convert `'time'` to `datetime64` in copies of both inputs, sort ascending by `'time'`, and run `pd.merge_asof` matching by `'ticker'` with `direction='backward'` and `tolerance=pd.Timedelta(max_age)`.\n   - Add `spread = price - bid` and return the resulting DataFrame.\n2. Implement `add_ewm_signal(series: pd.Series, fast_span: int = 3, slow_span: int = 8) -> pd.DataFrame` returning a DataFrame with columns `value`, `ewm_fast`, `ewm_slow`, and `momentum = ewm_fast - ewm_slow` using `adjust=False`.",
+  "predict_quiz": {
+    "prompt": "Why should ML feature pipelines almost always pass `direction='backward'` (rather than `'nearest'`) to `pd.merge_asof`?",
+    "options": [
+      "`'nearest'` is deprecated in Pandas 2.x",
+      "`'nearest'` can match a future timestamp after the event occurred, introducing look-ahead data leakage",
+      "`'backward'` does not require sorted timestamps",
+      "`'backward'` runs in O(1) time while `'nearest'` runs in O(n^2)"
+    ],
+    "answer_index": 1,
+    "explanation": "If a quote occurred 2 seconds AFTER a trade vs 5 seconds BEFORE, `direction='nearest'` attaches the future quote\u2014information that was unavailable at prediction time!"
+  },
+  "starter_code": "import pandas as pd\n\n\ndef attach_latest_quotes(\n    trades: pd.DataFrame,\n    quotes: pd.DataFrame,\n    max_age: str = \"10min\",\n) -> pd.DataFrame:\n    \"\"\"Attach the latest prior quote per ticker within max_age using pd.merge_asof.\"\"\"\n    pass\n\n\ndef add_ewm_signal(series: pd.Series, fast_span: int = 3, slow_span: int = 8) -> pd.DataFrame:\n    \"\"\"Return DataFrame with ['value', 'ewm_fast', 'ewm_slow', 'momentum'] using adjust=False.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    trades = pd.DataFrame({\n        \"time\": [\"2025-01-01 09:05:00\", \"2025-01-01 09:30:00\"],\n        \"ticker\": [\"AAPL\", \"AAPL\"],\n        \"price\": [150.5, 151.0],\n    })\n    quotes = pd.DataFrame({\n        \"time\": [\"2025-01-01 09:00:00\", \"2025-01-01 09:06:00\"],\n        \"ticker\": [\"AAPL\", \"AAPL\"],\n        \"bid\": [150.0, 150.8],\n    })\n    print(attach_latest_quotes(trades, quotes, max_age=\"10min\"))\n",
+  "test_code": "import numpy as np\nimport pandas as pd\n\ntrades = pd.DataFrame({\n    \"time\": [\"2025-01-01 09:30:00\", \"2025-01-01 09:05:00\", \"2025-01-01 09:04:00\"],\n    \"ticker\": [\"AAPL\", \"AAPL\", \"MSFT\"],\n    \"price\": [152.0, 150.5, 300.2],\n})\nquotes = pd.DataFrame({\n    \"time\": [\"2025-01-01 09:06:00\", \"2025-01-01 09:00:00\", \"2025-01-01 09:02:00\"],\n    \"ticker\": [\"AAPL\", \"AAPL\", \"MSFT\"],\n    \"bid\": [150.9, 150.0, 300.0],\n})\n\nmerged = attach_latest_quotes(trades, quotes, max_age=\"10min\")\nassert len(merged) == 3\n# 09:04 MSFT matches 09:02 MSFT (bid=300.0)\nmsft = merged[merged[\"ticker\"] == \"MSFT\"].iloc[0]\nassert np.isclose(msft[\"bid\"], 300.0) and np.isclose(msft[\"spread\"], 0.2)\n# 09:05 AAPL MUST match 09:00 (150.0), NOT future 09:06 (150.9)!\naapl_early = merged[(merged[\"ticker\"] == \"AAPL\") & (merged[\"price\"] == 150.5)].iloc[0]\nassert np.isclose(aapl_early[\"bid\"], 150.0) and np.isclose(aapl_early[\"spread\"], 0.5)\n# 09:30 AAPL is >10min after 09:06 -> stale -> NaN!\naapl_late = merged[(merged[\"ticker\"] == \"AAPL\") & (merged[\"price\"] == 152.0)].iloc[0]\nassert pd.isna(aapl_late[\"bid\"])\n\ns = pd.Series([10.0, 10.0, 10.0, 20.0, 20.0, 20.0])\nsig = add_ewm_signal(s, fast_span=2, slow_span=6)\nassert list(sig.columns) == [\"value\", \"ewm_fast\", \"ewm_slow\", \"momentum\"]\nassert sig[\"momentum\"].iloc[-1] > 0.0\nassert np.isclose(sig[\"ewm_fast\"].iloc[0], 10.0)\n",
+  "hints": [
+    "Copy `trades` and `quotes`, parse `pd.to_datetime(df['time'])`, and call `.sort_values('time')` on both before `pd.merge_asof`.",
+    "Call `pd.merge_asof(t_sorted, q_sorted, on='time', by='ticker', direction='backward', tolerance=pd.Timedelta(max_age))`, then assign `spread = out['price'] - out['bid']`.",
+    "In `add_ewm_signal`, compute `fast = series.ewm(span=fast_span, adjust=False).mean()` and `slow = series.ewm(span=slow_span, adjust=False).mean()` and assemble the 4-column DataFrame."
+  ],
+  "solution_code": "import pandas as pd\n\n\ndef attach_latest_quotes(\n    trades: pd.DataFrame,\n    quotes: pd.DataFrame,\n    max_age: str = \"10min\",\n) -> pd.DataFrame:\n    \"\"\"Attach the latest prior quote per ticker within max_age using pd.merge_asof.\"\"\"\n    t_df = trades.assign(time=pd.to_datetime(trades[\"time\"])).sort_values(\"time\")\n    q_df = quotes.assign(time=pd.to_datetime(quotes[\"time\"])).sort_values(\"time\")\n    merged = pd.merge_asof(\n        t_df,\n        q_df,\n        on=\"time\",\n        by=\"ticker\",\n        direction=\"backward\",\n        tolerance=pd.Timedelta(max_age),\n    )\n    return merged.assign(spread=merged[\"price\"] - merged[\"bid\"])\n\n\ndef add_ewm_signal(series: pd.Series, fast_span: int = 3, slow_span: int = 8) -> pd.DataFrame:\n    \"\"\"Return DataFrame with ['value', 'ewm_fast', 'ewm_slow', 'momentum'] using adjust=False.\"\"\"\n    fast = series.ewm(span=fast_span, adjust=False).mean()\n    slow = series.ewm(span=slow_span, adjust=False).mean()\n    return pd.DataFrame(\n        {\n            \"value\": series,\n            \"ewm_fast\": fast,\n            \"ewm_slow\": slow,\n            \"momentum\": fast - slow,\n        }\n    )\n\n\nif __name__ == \"__main__\":\n    trades = pd.DataFrame({\n        \"time\": [\"2025-01-01 09:05:00\", \"2025-01-01 09:30:00\"],\n        \"ticker\": [\"AAPL\", \"AAPL\"],\n        \"price\": [150.5, 151.0],\n    })\n    quotes = pd.DataFrame({\n        \"time\": [\"2025-01-01 09:00:00\", \"2025-01-01 09:06:00\"],\n        \"ticker\": [\"AAPL\", \"AAPL\"],\n        \"bid\": [150.0, 150.8],\n    })\n    print(attach_latest_quotes(trades, quotes, max_age=\"10min\"))\n",
+  "related_drills": [
+    "pd-050",
+    "pd-051",
+    "pd-052"
+  ],
+  "resources": [
+    {
+      "title": "pandas.merge_asof Official Reference",
+      "url": "https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Windowing Operations (rolling, expanding, ewm)",
+      "url": "https://pandas.pydata.org/docs/user_guide/window.html",
+      "source": "Pandas Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

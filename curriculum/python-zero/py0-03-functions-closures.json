@@ -2,7 +2,7 @@
   "id": "py0-03-functions-closures",
   "track": "python-zero",
   "module": "iteration-pipelines",
-  "order": 5,
+  "order": 6,
   "estimated_minutes": 18,
   "title": "Functions, *args/**kwargs, Closures & Default-Arg Traps",
   "from_other_langs": [
@@ -31,7 +31,7 @@
       "note": "Parameters after `*` must be passed by name."
     }
   ],
-  "mechanism_md": "## Function Objects, Default-Argument Traps & Closures\n\nIn Python, `def` is an **executable statement** that creates a function object on the heap and binds its name—not a compile-time declaration.\n\n### 1. The #1 Python Gotcha for Experienced Developers: Mutable Defaults\nDefault parameter expressions are evaluated **once when `def` executes**, and stored inside `func.__defaults__`. If a default is a mutable `list` or `dict`, every call that omits it **mutates the same shared object across calls**!\n\n### 2. Late-Binding Closures in Loops\nUnlike JavaScript's `let`, Python `for` loops do **not** create a new lexical scope per iteration. A lambda or nested function created inside a loop looks up the loop variable **when called**, not when defined—so every closure sees the loop variable's *final* value unless you capture it eagerly (via a default parameter or a factory helper).\n\n### 3. Keyword-Only Parameters & `key=` Sorting\nML libraries (`matplotlib`, `scikit-learn`) use `*` to force callers to pass flags by name, and Python's `sorted(items, key=fn)` evaluates `fn(item)` once per element (Schwartzian transform) instead of calling a comparator $O(N \\log N)$ times.\n\n---\n\n### Your Task\n1. **Bug Hunt 1 — fix `append_log(entry, history=...)`**: The starter code suffers from both the mutable-default trap and in-place mutation of caller lists. Fix it so omitting `history` starts fresh on every call and passing an existing list returns a **new** list with `entry` appended without mutating the caller's list.\n2. **Bug Hunt 2 — fix `make_multipliers(factors)`**: The starter code builds closures inside a `for` loop, so every returned function ends up multiplying by the *last* factor. Fix the late-binding bug so `fns[i](x) == factors[i] * x`.\n3. **Edge-Case Sorting — implement `rank_models(models, *, metric=\"f1\")`**: Return a new list of model dicts sorted by `model[metric]` **descending**, breaking ties by `model[\"name\"]` **ascending**. Some runs failed evaluation and have `model[metric] is None`—those runs must always sort **after** all scored runs (ordered by `name` ascending among themselves).",
+  "mechanism_md": "## Function Objects, Default-Argument Traps & Closures\n\nIn Python, `def` is an **executable statement** that creates a function object on the heap and binds its name\u2014not a compile-time declaration.\n\n### 1. The #1 Python Gotcha for Experienced Developers: Mutable Defaults\nDefault parameter expressions are evaluated **once when `def` executes**, and stored inside `func.__defaults__`. If a default is a mutable `list` or `dict`, every call that omits it **mutates the same shared object across calls**!\n\n### 2. Late-Binding Closures in Loops\nUnlike JavaScript's `let`, Python `for` loops do **not** create a new lexical scope per iteration. A lambda or nested function created inside a loop looks up the loop variable **when called**, not when defined\u2014so every closure sees the loop variable's *final* value unless you capture it eagerly (via a default parameter or a factory helper).\n\n### 3. Keyword-Only Parameters & `key=` Sorting\nML libraries (`matplotlib`, `scikit-learn`) use `*` to force callers to pass flags by name, and Python's `sorted(items, key=fn)` evaluates `fn(item)` once per element (Schwartzian transform) instead of calling a comparator $O(N \\log N)$ times.\n\n---\n\n### Your Task\n1. **Bug Hunt 1 \u2014 fix `append_log(entry, history=...)`**: The starter code suffers from both the mutable-default trap and in-place mutation of caller lists. Fix it so omitting `history` starts fresh on every call and passing an existing list returns a **new** list with `entry` appended without mutating the caller's list.\n2. **Bug Hunt 2 \u2014 fix `make_multipliers(factors)`**: The starter code builds closures inside a `for` loop, so every returned function ends up multiplying by the *last* factor. Fix the late-binding bug so `fns[i](x) == factors[i] * x`.\n3. **Edge-Case Sorting \u2014 implement `rank_models(models, *, metric=\"f1\")`**: Return a new list of model dicts sorted by `model[metric]` **descending**, breaking ties by `model[\"name\"]` **ascending**. Some runs failed evaluation and have `model[metric] is None`\u2014those runs must always sort **after** all scored runs (ordered by `name` ascending among themselves).",
   "predict_quiz": {
     "prompt": "What does the second call return?\n\ndef add_item(x, buf=[]):\n    buf.append(x)\n    return buf\n\nadd_item(1)\nadd_item(2)",
     "options": [
@@ -50,5 +50,24 @@
     "For `rank_models`, Python compares tuples left-to-right and treats `False < True`. You can put a boolean missing-metric flag as the first element of the sort-key tuple so `None` entries always sort after scored entries.",
     "Patterns: `out = [] if history is None else list(history)`; bind loop closures via `lambda x, f=factor: x * f`; and sort with `key=lambda m: (m[metric] is None, -(m[metric] or 0.0), m[\"name\"])`."
   ],
-  "solution_code": "from typing import Callable\n\n\ndef append_log(entry: str, history: list[str] | None = None) -> list[str]:\n    \"\"\"Return a new list with `entry` appended, without sharing defaults or mutating `history`.\"\"\"\n    out = [] if history is None else list(history)\n    out.append(entry)\n    return out\n\n\ndef make_multipliers(factors: list[float]) -> list[Callable[[float], float]]:\n    \"\"\"Return a list of closures where fns[i](x) == factors[i] * x.\"\"\"\n    return [lambda x, f=factor: x * f for factor in factors]\n\n\ndef rank_models(models: list[dict], *, metric: str = \"f1\") -> list[dict]:\n    \"\"\"Sort models by `metric` descending (None last), breaking ties by `name` ascending.\"\"\"\n    return sorted(\n        models,\n        key=lambda m: (m[metric] is None, -(m[metric] if m[metric] is not None else 0.0), m[\"name\"]),\n    )\n\n\nif __name__ == \"__main__\":\n    print(append_log(\"init\"), append_log(\"train\"))\n    doubler, tripler = make_multipliers([2.0, 3.0])\n    print(\"2x5, 3x5:\", doubler(5.0), tripler(5.0))\n    runs = [\n        {\"name\": \"logreg\", \"f1\": 0.88},\n        {\"name\": \"broken\", \"f1\": None},\n        {\"name\": \"rf\", \"f1\": 0.92},\n        {\"name\": \"gbdt\", \"f1\": 0.92},\n    ]\n    print(rank_models(runs))\n"
+  "solution_code": "from typing import Callable\n\n\ndef append_log(entry: str, history: list[str] | None = None) -> list[str]:\n    \"\"\"Return a new list with `entry` appended, without sharing defaults or mutating `history`.\"\"\"\n    out = [] if history is None else list(history)\n    out.append(entry)\n    return out\n\n\ndef make_multipliers(factors: list[float]) -> list[Callable[[float], float]]:\n    \"\"\"Return a list of closures where fns[i](x) == factors[i] * x.\"\"\"\n    return [lambda x, f=factor: x * f for factor in factors]\n\n\ndef rank_models(models: list[dict], *, metric: str = \"f1\") -> list[dict]:\n    \"\"\"Sort models by `metric` descending (None last), breaking ties by `name` ascending.\"\"\"\n    return sorted(\n        models,\n        key=lambda m: (m[metric] is None, -(m[metric] if m[metric] is not None else 0.0), m[\"name\"]),\n    )\n\n\nif __name__ == \"__main__\":\n    print(append_log(\"init\"), append_log(\"train\"))\n    doubler, tripler = make_multipliers([2.0, 3.0])\n    print(\"2x5, 3x5:\", doubler(5.0), tripler(5.0))\n    runs = [\n        {\"name\": \"logreg\", \"f1\": 0.88},\n        {\"name\": \"broken\", \"f1\": None},\n        {\"name\": \"rf\", \"f1\": 0.92},\n        {\"name\": \"gbdt\", \"f1\": 0.92},\n    ]\n    print(rank_models(runs))\n",
+  "related_drills": [
+    "py-071",
+    "py-073",
+    "py-076"
+  ],
+  "resources": [
+    {
+      "title": "Defining Functions & Default Argument Values",
+      "url": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions",
+      "source": "Python Official Docs",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Python FAQ \u2014 Mutable Defaults & Loop Lambdas",
+      "url": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects",
+      "source": "Python Official Docs",
+      "kind": "docs"
+    }
+  ]
 }
