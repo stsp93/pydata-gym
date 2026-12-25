@@ -1,0 +1,48 @@
+{
+  "id": "ml-06-ridge-lasso-elasticnet",
+  "track": "core-ml",
+  "module": "regression-regularization",
+  "order": 6,
+  "estimated_minutes": 20,
+  "title": "Regularization Mechanics: Ridge (L2), Lasso (L1 Sparsity) & ElasticNet",
+  "mechanism_md": "## Controlling Variance & Multicollinearity with Penalty Geometry\n\nWhen features are strongly correlated (like blood serum measurements `s1`\u2013`s6` in `diabetes_progression.csv`), ordinary least squares (`LinearRegression`) lets opposite-signed weights explode in magnitude\u2014overfitting noise.\n\n### Comparing the Three Penalties (Always Scale First!)\nRegularization penalizes raw weight magnitudes $\\mathbf{w}$. Without `StandardScaler()` first, a feature measured in millimeters gets penalized differently than one measured in meters!\n\n1. **Ridge ($L_2$: $+ \\alpha \\|w\\|_2^2$)**: Shrinks correlated weights smoothly toward zero together\u2014great default when most features carry signal (`RidgeCV` selects `alpha` analytically via efficient leave-one-out CV!).\n2. **Lasso ($L_1$: $+ \\alpha \\|w\\|_1$)**: Its diamond constraint boundary has sharp corners on the coordinate axes, driving weak/redundant feature weights to **exact `0.0`** (embedded feature selection).\n3. **ElasticNet ($\\alpha \\rho \\|w\\|_1 + \\frac{\\alpha(1-\\rho)}{2} \\|w\\|_2^2$)**: Blends $L_1$ sparsity with $L_2$ stability when correlated groups of features exist.\n\n---\n\n### Your Task (on `diabetes_progression.csv`)\n1. Implement `compare_regularization(df: pd.DataFrame) -> dict`:\n   - Split `X = df.drop(columns=['progression'])`, `y = df['progression']` (80/20, `random_state=42`).\n   - Fit three scaled pipelines (`StandardScaler()` \u2192 estimator):\n     - `RidgeCV(alphas=np.logspace(-2, 3, 40))`\n     - `Lasso(alpha=5.0, max_iter=5000)`\n     - `ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=5000)`\n   - Return a dict containing:\n     - `\"ridge_best_alpha\"`: `float(ridge.alpha_)`\n     - `\"ridge_r2\"`, `\"lasso_r2\"`, `\"enet_r2\"`: test $R^2$ scores\n     - `\"lasso_selected_features\"`: list of feature names whose Lasso coefficient satisfies `abs(coef) > 1e-6`\n     - `\"lasso_zeroed_count\"`: integer count of features driven to zero by Lasso.\n2. Implement `plot_ridge_path(df: pd.DataFrame) -> plt.Figure` plotting how standardized Ridge coefficients shrink smoothly across `alphas = np.logspace(-1, 4, 25)` on a log-x axis (`ax.set_xscale('log')`).",
+  "predict_quiz": {
+    "prompt": "Why MUST `StandardScaler()` precede `Ridge` or `Lasso` inside a pipeline on unscaled clinical features (`age`, `bmi`, `bp`, `s1`\u2013`s6`)?",
+    "options": [
+      "`Ridge` raises `ValueError` if any feature exceeds `10.0`",
+      "The penalty $\\alpha \\|w\\|$ shrinks raw coefficient magnitudes uniformly, so features with larger numeric units receive unfairly small penalties unless standardized first",
+      "Scaling converts `Lasso` into `Ridge`",
+      "`StandardScaler` removes multicollinearity completely"
+    ],
+    "answer_index": 1,
+    "explanation": "Multiplying a feature by 1,000 shrinks its unregularized coefficient by 1,000x, effectively exempting it from an $L_1$/$L_2$ penalty unless all features share unit variance."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import ElasticNet, Lasso, Ridge, RidgeCV\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nDIABETES_CSV = DATA_DIR / \"diabetes_progression.csv\"\n\n\ndef compare_regularization(df: pd.DataFrame) -> dict:\n    \"\"\"Fit scaled RidgeCV, Lasso(alpha=5.0), and ElasticNet(alpha=1.0, l1_ratio=0.5) on diabetes_progression.csv.\"\"\"\n    pass\n\n\ndef plot_ridge_path(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Plot standardized Ridge coefficients across log-spaced alphas.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(DIABETES_CSV)\n    out = compare_regularization(df)\n    if out is not None:\n        print(out)\n    fig = plot_ridge_path(df)\n    if fig is not None:\n        plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport matplotlib.figure\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"diabetes_progression.csv\")\nres = compare_regularization(df)\nassert res[\"ridge_best_alpha\"] > 0.0\nassert res[\"ridge_r2\"] > 0.40 and res[\"lasso_r2\"] > 0.40 and res[\"enet_r2\"] > 0.40\nassert res[\"lasso_zeroed_count\"] >= 2, \"Lasso(alpha=5.0) should zero out at least 2 weak features\"\nassert len(res[\"lasso_selected_features\"]) + res[\"lasso_zeroed_count\"] == 10\nassert \"bmi\" in res[\"lasso_selected_features\"]\n\nfig = plot_ridge_path(df)\nassert isinstance(fig, matplotlib.figure.Figure)\nax = fig.axes[0]\nassert ax.get_xscale() == \"log\"\nassert len(ax.lines) >= 10\n",
+  "hints": [
+    "Build each model as `Pipeline([('scaler', StandardScaler()), ('model', ...)])` and fit on `X_train, y_train` from `train_test_split(X, y, test_size=0.2, random_state=42)`.",
+    "Access fitted estimator attributes via `pipe.named_steps['model'].coef_` and `pipe.named_steps['model'].alpha_`.",
+    "In `plot_ridge_path`, standardize `X` once with `StandardScaler().fit_transform(X)`, collect `coefs` for `alphas = np.logspace(-1, 4, 25)`, plot each feature curve with `ax.plot(alphas, coefs[:, j], label=col)`, and call `ax.set_xscale('log')`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import ElasticNet, Lasso, Ridge, RidgeCV\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nDIABETES_CSV = DATA_DIR / \"diabetes_progression.csv\"\n\n\ndef compare_regularization(df: pd.DataFrame) -> dict:\n    \"\"\"Fit scaled RidgeCV, Lasso(alpha=5.0), and ElasticNet(alpha=1.0, l1_ratio=0.5) on diabetes_progression.csv.\"\"\"\n    X = df.drop(columns=[\"progression\"])\n    y = df[\"progression\"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n    ridge_pipe = Pipeline([\n        (\"scaler\", StandardScaler()),\n        (\"model\", RidgeCV(alphas=np.logspace(-2, 3, 40))),\n    ]).fit(X_train, y_train)\n\n    lasso_pipe = Pipeline([\n        (\"scaler\", StandardScaler()),\n        (\"model\", Lasso(alpha=5.0, max_iter=5000)),\n    ]).fit(X_train, y_train)\n\n    enet_pipe = Pipeline([\n        (\"scaler\", StandardScaler()),\n        (\"model\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=5000)),\n    ]).fit(X_train, y_train)\n\n    lasso_coef = lasso_pipe.named_steps[\"model\"].coef_\n    selected = [col for col, w in zip(X.columns, lasso_coef) if abs(w) > 1e-6]\n    zeroed = int(len(X.columns) - len(selected))\n\n    return {\n        \"ridge_best_alpha\": float(ridge_pipe.named_steps[\"model\"].alpha_),\n        \"ridge_r2\": float(ridge_pipe.score(X_test, y_test)),\n        \"lasso_r2\": float(lasso_pipe.score(X_test, y_test)),\n        \"enet_r2\": float(enet_pipe.score(X_test, y_test)),\n        \"lasso_selected_features\": selected,\n        \"lasso_zeroed_count\": zeroed,\n    }\n\n\ndef plot_ridge_path(df: pd.DataFrame) -> plt.Figure:\n    \"\"\"Plot standardized Ridge coefficients across log-spaced alphas.\"\"\"\n    X = df.drop(columns=[\"progression\"])\n    y = df[\"progression\"]\n    X_scaled = StandardScaler().fit_transform(X)\n    alphas = np.logspace(-1, 4, 25)\n    coefs = np.array([Ridge(alpha=a).fit(X_scaled, y).coef_ for a in alphas])\n\n    fig, ax = plt.subplots(figsize=(6.8, 3.8), layout=\"constrained\")\n    for idx, col in enumerate(X.columns):\n        ax.plot(alphas, coefs[:, idx], linewidth=1.6, label=col)\n    ax.set_xscale(\"log\")\n    ax.axhline(0.0, color=\"#64748b\", linestyle=\"--\", linewidth=0.9)\n    ax.set_xlabel(\"Regularization Strength \u03b1 (log scale)\")\n    ax.set_ylabel(\"Standardized Weight\")\n    ax.set_title(\"Ridge Coefficient Shrinkage Path (Diabetes Dataset)\")\n    ax.legend(ncol=2, fontsize=8, frameon=False)\n    return fig\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(DIABETES_CSV)\n    print(compare_regularization(df))\n    fig = plot_ridge_path(df)\n    plt.show()\n",
+  "related_drills": [
+    "sk-022",
+    "sk-023",
+    "sk-024",
+    "sk-025"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn Ridge, Lasso & ElasticNet Guide",
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression-and-classification",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "INRIA MOOC \u2014 Regularization of Linear Models (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/linear_models/linear_models_regularization.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    }
+  ]
+}

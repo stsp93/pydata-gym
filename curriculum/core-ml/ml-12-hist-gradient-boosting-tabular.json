@@ -1,0 +1,47 @@
+{
+  "id": "ml-12-hist-gradient-boosting-tabular",
+  "track": "core-ml",
+  "module": "trees-ensembles-unsupervised",
+  "order": 12,
+  "estimated_minutes": 20,
+  "title": "Modern Tabular Boosting: HistGradientBoosting, Native NaNs & Early Stopping",
+  "mechanism_md": "## Scikit-learn's LightGBM-Inspired Tabular Workhorse\n\nWhile Random Forests average deep independent trees in parallel (reducing **variance**), **Gradient Boosted Decision Trees** train shallow trees **sequentially**, each one predicting the negative gradient (residuals) of the previous ensemble (reducing **bias**).\n\n### Why `HistGradientBoostingRegressor` / `Classifier` Beats Legacy `GradientBoosting`\n1. **Histogram Binning**: Bins continuous features into $\\le 255$ integer buckets\u201410\u2013100x faster on medium/large tabular datasets.\n2. **Native Missing-Value Splits**: Learns at every node whether `NaN` values belong on the left or right child\u2014**no `SimpleImputer` required!**\n3. **Native Categorical Splits (`categorical_features='from_dtype'`)**: Any Pandas column cast to `category` dtype gets native partition splits without blowing up dimensionality via one-hot encoding!\n4. **Built-in `early_stopping=True`**: Reserves an internal validation split and halts boosting automatically when validation loss stops improving (`n_iter_` tells you exactly how many trees were needed).\n\n---\n\n### Your Task (on `california_housing_sample.csv` \u2014 WITH raw `NaN`s & `Region`!)\nImplement `fit_hist_gbdt_housing(df: pd.DataFrame) -> dict`:\n1. Prepare `X = df.drop(columns=['MedHouseVal']).copy()` and cast `X['Region'] = X['Region'].astype('category')` (do **NOT** impute `AveBedrms` or `Region`\u2014let `HistGradientBoostingRegressor` handle raw `NaN`s natively!).\n2. Split 80/20 (`random_state=42`).\n3. Fit `HistGradientBoostingRegressor(max_iter=300, learning_rate=0.06, max_leaf_nodes=20, categorical_features='from_dtype', early_stopping=True, validation_fraction=0.15, n_iter_no_change=15, random_state=42)`.\n4. Return `{\"test_r2\": float, \"test_rmse\": float, \"n_trees_used\": int(model.n_iter_), \"handles_raw_nan_inference\": bool}` where `handles_raw_nan_inference` verifies that calling `model.predict(...)` on a single test row with `AveBedrms = np.nan` and `Region = pd.NA` (preserving `category` dtype!) returns a finite float!",
+  "predict_quiz": {
+    "prompt": "How does `HistGradientBoostingRegressor` handle missing values (`NaN`) during training and prediction?",
+    "options": [
+      "It automatically drops any row containing `NaN`",
+      "It replaces `NaN` with zero before binning",
+      "At each tree split, it learns whether routing `NaN` samples left or right maximizes gain\u2014handling raw `NaN`s natively at inference time",
+      "It raises `ValueError` unless preceded by `SimpleImputer`"
+    ],
+    "answer_index": 2,
+    "explanation": "Like LightGBM/XGBoost, `HistGradientBoosting` treats missingness itself as a learned routing decision at every split node."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import HistGradientBoostingRegressor\nfrom sklearn.metrics import r2_score, root_mean_squared_error\nfrom sklearn.model_selection import train_test_split\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\n\n\ndef fit_hist_gbdt_housing(df: pd.DataFrame) -> dict:\n    \"\"\"Fit HistGradientBoostingRegressor with native NaN + categorical support and early stopping.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    print(fit_hist_gbdt_housing(df))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"california_housing_sample.csv\")\nassert df[\"AveBedrms\"].isna().sum() > 0 and df[\"Region\"].isna().sum() > 0\n\nres = fit_hist_gbdt_housing(df)\nassert set(res.keys()) == {\"test_r2\", \"test_rmse\", \"n_trees_used\", \"handles_raw_nan_inference\"}\nassert res[\"test_r2\"] > 0.55, f\"Expected strong HistGBDT test R2 > 0.55, got {res['test_r2']:.4f}\"\nassert res[\"test_rmse\"] < 0.80\nassert 10 <= res[\"n_trees_used\"] <= 300\nassert res[\"handles_raw_nan_inference\"] is True\n",
+  "hints": [
+    "Keep all columns except `'MedHouseVal'` intact and cast `X['Region'] = X['Region'].astype('category')`.",
+    "Pass `categorical_features='from_dtype'` and `early_stopping=True` to `HistGradientBoostingRegressor(...)`.",
+    "For `handles_raw_nan_inference`, clone `probe = X_test.iloc[[0]].copy()`, set `probe['AveBedrms'] = np.nan` and `probe.loc[probe.index[0], 'Region'] = pd.NA` (to preserve `CategoricalDtype`!), and verify `bool(np.isfinite(model.predict(probe)[0]))`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import HistGradientBoostingRegressor\nfrom sklearn.metrics import r2_score, root_mean_squared_error\nfrom sklearn.model_selection import train_test_split\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\n\n\ndef fit_hist_gbdt_housing(df: pd.DataFrame) -> dict:\n    \"\"\"Fit HistGradientBoostingRegressor with native NaN + categorical support and early stopping.\"\"\"\n    X = df.drop(columns=[\"MedHouseVal\"]).copy()\n    X[\"Region\"] = X[\"Region\"].astype(\"category\")\n    y = df[\"MedHouseVal\"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n    model = HistGradientBoostingRegressor(\n        max_iter=300,\n        learning_rate=0.06,\n        max_leaf_nodes=20,\n        categorical_features=\"from_dtype\",\n        early_stopping=True,\n        validation_fraction=0.15,\n        n_iter_no_change=15,\n        random_state=42,\n    ).fit(X_train, y_train)\n\n    preds = model.predict(X_test)\n    probe = X_test.iloc[[0]].copy()\n    probe[\"AveBedrms\"] = np.nan\n    probe.loc[probe.index[0], \"Region\"] = pd.NA\n    pred_nan = model.predict(probe)[0]\n\n    return {\n        \"test_r2\": float(r2_score(y_test, preds)),\n        \"test_rmse\": float(root_mean_squared_error(y_test, preds)),\n        \"n_trees_used\": int(model.n_iter_),\n        \"handles_raw_nan_inference\": bool(np.isfinite(pred_nan)),\n    }\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    print(fit_hist_gbdt_housing(df))\n",
+  "related_drills": [
+    "sk-054",
+    "sk-055",
+    "sk-056"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn Histogram-Based Gradient Boosting Guide",
+      "url": "https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "INRIA MOOC \u2014 Histogram Gradient Boosting (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/ensemble/ensemble_hist_gradient_boosting.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    }
+  ]
+}

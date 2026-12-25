@@ -1,0 +1,46 @@
+{
+  "id": "ml-13-permutation-importance-inspection",
+  "track": "core-ml",
+  "module": "trees-ensembles-unsupervised",
+  "order": 13,
+  "estimated_minutes": 18,
+  "title": "Model Inspection: Impurity Pitfalls vs. Held-Out permutation_importance",
+  "mechanism_md": "## Why `rf.feature_importances_` Can Rank Pure Random Noise Above Real Features!\n\nOne of the most eye-opening demonstrations in Scikit-learn's official documentation and the **INRIA MOOC** compares two ways of ranking feature importance:\n\n### 1. Mean Decrease in Impurity (`rf.feature_importances_`) \u2014 Biased!\nComputed **on the training set**, impurity-based importance strongly favors **high-cardinality continuous features** (or random IDs!) because they offer hundreds of candidate split thresholds that reduce training Gini/MSE purely by chance\u2014even when a column is 100% random noise!\n\n### 2. Held-Out `permutation_importance(model, X_test, y_test)` \u2014 Model-Agnostic & Honest\n1. Compute baseline score on the **held-out test set**.\n2. Randomly shuffle one feature column $j$ across `n_repeats` trials, breaking its relationship with $y$, and measure how much test performance drops.\n3. A pure noise column gives a drop of $\\approx 0$ (or even slightly negative!), while truly predictive features cause a sharp drop\u2014and it works on **any** estimator (`Pipeline`, `Ridge`, `HistGradientBoosting`, neural nets)!\n\n---\n\n### Your Task (on `penguins_data.csv` + Injected Random Noise)\nImplement `compare_impurity_vs_permutation(df: pd.DataFrame) -> dict`:\n1. Take clean numeric penguin measurements `['bill_length_mm', 'bill_depth_mm', 'flipper_length_mm', 'body_mass_g']` predicting `'species'` (dropping rows with NaNs in those 4 columns).\n2. Add a pure continuous noise column `'random_noise'` drawn from `np.random.default_rng(42).normal(size=len(clean))`.\n3. Split 75/25 stratified (`random_state=42`) and fit `RandomForestClassifier(n_estimators=100, random_state=42)` on `(X_train, y_train)`.\n4. Compute:\n   - `mdi_importance`: dict mapping each column name to `float(rf.feature_importances_[i])`\n   - `perm_importance`: dict mapping each column name to `float(perm.importances_mean[i])` from `permutation_importance(rf, X_test, y_test, n_repeats=15, random_state=42)`.\n5. Return `{\"mdi_noise\": float, \"perm_noise\": float, \"top_perm_feature\": str, \"mdi_importance\": dict, \"perm_importance\": dict}`.",
+  "predict_quiz": {
+    "prompt": "Why should `permutation_importance` generally be computed on a held-out validation/test set rather than on `X_train`?",
+    "options": [
+      "`permutation_importance` raises an error if passed `X_train`",
+      "An overfit model relies on memorized noise features to achieve high training accuracy, so permuting noise on `X_train` still makes training score appear important, whereas on `X_test` noise drops ~0",
+      "Computing it on `X_test` automatically retrains the model",
+      "Test sets have more rows than training sets"
+    ],
+    "answer_index": 1,
+    "explanation": "If a tree memorized a random ID column on `X_train`, shuffling that ID hurts `X_train` accuracy\u2014making garbage look useful! Evaluating on `X_test` reveals what actually drives generalization."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\nBASE_COLS = [\"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"]\n\n\ndef compare_impurity_vs_permutation(df: pd.DataFrame) -> dict:\n    \"\"\"Expose MDI bias on an injected continuous noise column vs held-out permutation_importance.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    res = compare_impurity_vs_permutation(df)\n    if res is not None:\n        print(\"MDI importance: \", {k: round(v, 4) for k, v in res[\"mdi_importance\"].items()})\n        print(\"Perm importance:\", {k: round(v, 4) for k, v in res[\"perm_importance\"].items()})\n        print(\"Top permutation feature:\", res[\"top_perm_feature\"])\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"penguins_data.csv\")\nres = compare_impurity_vs_permutation(df)\nassert set(res.keys()) == {\n    \"mdi_noise\",\n    \"perm_noise\",\n    \"top_perm_feature\",\n    \"mdi_importance\",\n    \"perm_importance\",\n}\n# Impurity assigns non-trivial bogus weight to pure random noise\nassert res[\"mdi_noise\"] > 0.01\n# Held-out permutation importance recognizes noise contributes ~0\nassert res[\"perm_noise\"] < 0.02\nassert res[\"top_perm_feature\"] in {\"bill_length_mm\", \"flipper_length_mm\", \"bill_depth_mm\"}\nassert res[\"perm_importance\"][res[\"top_perm_feature\"]] > res[\"perm_noise\"] + 0.05\n",
+  "hints": [
+    "Filter `clean = df[BASE_COLS + ['species']].dropna().copy()`, add `clean['random_noise'] = np.random.default_rng(42).normal(size=len(clean))`, and set `feat_cols = BASE_COLS + ['random_noise']`.",
+    "Split `train_test_split(clean[feat_cols], clean['species'], test_size=0.25, stratify=clean['species'], random_state=42)` and fit `RandomForestClassifier(n_estimators=100, random_state=42)`.",
+    "Call `perm = permutation_importance(rf, X_test, y_test, n_repeats=15, random_state=42)` and build dicts mapping `feat_cols` to `rf.feature_importances_` and `perm.importances_mean`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nPENGUINS_CSV = DATA_DIR / \"penguins_data.csv\"\nBASE_COLS = [\"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"]\n\n\ndef compare_impurity_vs_permutation(df: pd.DataFrame) -> dict:\n    \"\"\"Expose MDI bias on an injected continuous noise column vs held-out permutation_importance.\"\"\"\n    clean = df[BASE_COLS + [\"species\"]].dropna().copy()\n    rng = np.random.default_rng(42)\n    clean[\"random_noise\"] = rng.normal(size=len(clean))\n    feat_cols = BASE_COLS + [\"random_noise\"]\n\n    X_train, X_test, y_train, y_test = train_test_split(\n        clean[feat_cols],\n        clean[\"species\"],\n        test_size=0.25,\n        stratify=clean[\"species\"],\n        random_state=42,\n    )\n    rf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X_train, y_train)\n    perm = permutation_importance(rf, X_test, y_test, n_repeats=15, random_state=42)\n\n    mdi_map = {col: float(val) for col, val in zip(feat_cols, rf.feature_importances_)}\n    perm_map = {col: float(val) for col, val in zip(feat_cols, perm.importances_mean)}\n    top_feat = max(perm_map, key=perm_map.get)\n\n    return {\n        \"mdi_noise\": mdi_map[\"random_noise\"],\n        \"perm_noise\": perm_map[\"random_noise\"],\n        \"top_perm_feature\": top_feat,\n        \"mdi_importance\": mdi_map,\n        \"perm_importance\": perm_map,\n    }\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(PENGUINS_CSV)\n    res = compare_impurity_vs_permutation(df)\n    print(\"MDI importance: \", {k: round(v, 4) for k, v in res[\"mdi_importance\"].items()})\n    print(\"Perm importance:\", {k: round(v, 4) for k, v in res[\"perm_importance\"].items()})\n    print(\"Top permutation feature:\", res[\"top_perm_feature\"])\n",
+  "related_drills": [
+    "sk-056",
+    "sk-057"
+  ],
+  "resources": [
+    {
+      "title": "Permutation Importance vs Random Forest Impurity Importance",
+      "url": "https://scikit-learn.org/stable/auto_examples/inspection/plot_permutation_importance.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Scikit-learn Inspection Module (Permutation & Partial Dependence)",
+      "url": "https://scikit-learn.org/stable/inspection.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

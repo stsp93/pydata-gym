@@ -1,0 +1,47 @@
+{
+  "id": "ml-14-pca-clustering-kmeans-dbscan",
+  "track": "core-ml",
+  "module": "trees-ensembles-unsupervised",
+  "order": 14,
+  "estimated_minutes": 22,
+  "title": "Unsupervised Learning: Scaling + PCA, KMeans Silhouette & DBSCAN",
+  "mechanism_md": "## Unsupervised Structure Discovery Without Labels\n\nWhen labels don't exist\u2014or during exploratory segmentation\u2014unsupervised algorithms rely on **Euclidean distances and variance**, making **`StandardScaler()` mandatory** before running PCA, K-Means, or DBSCAN! (On `wine_chemistry.csv`, `proline` ranges up to `1680` while `nonflavanoid_phenols` is `~0.3`\u2014without scaling, `proline` alone dictates 99% of PC1!)\n\n### Three Unsupervised Pillars\n1. **`PCA(n_components=0.90)`**: Passing a float in `(0, 1)` automatically selects the minimum number of orthogonal principal components explaining at least 90% of total variance.\n2. **`KMeans` + `silhouette_score`**: Inertia always decreases as $k$ rises; **Silhouette Score** ($\\in [-1, 1]$) balances tight intra-cluster cohesion against wide inter-cluster separation to pick the true cluster count $k^*$.\n3. **`DBSCAN(eps=..., min_samples=...)`**: Groups arbitrarily shaped dense regions (like `make_moons`) without specifying $k$ upfront, and labels sparse outliers as **`-1`**!\n\n---\n\n### Your Task (on `wine_chemistry.csv` & `make_moons`)\n1. Implement `pca_and_kmeans_wine(df: pd.DataFrame, k_values: list[int] = [2, 3, 4, 5, 6]) -> dict`:\n   - Scale `X = df.drop(columns=['cultivar'])` with `StandardScaler()`.\n   - Fit `PCA(n_components=0.90, random_state=42)` on `X_scaled` and record `n_components_90` and `pc2_variance_ratio` (sum of first 2 explained variance ratios).\n   - Sweep `k` in `k_values` with `KMeans(n_clusters=k, n_init=10, random_state=42)` on `X_scaled`, compute `silhouette_score(X_scaled, labels)`, and record `best_k` (highest silhouette) and `silhouettes` (`dict[int, float]`).\n   - Also compute `adjusted_rand_score(df['cultivar'], best_labels)` (for evaluation only, never used during fitting!) to verify how closely unsupervised clusters recover the 3 real wine cultivars!\n2. Implement `cluster_nonconvex_moons(X_moons: np.ndarray) -> np.ndarray` using `StandardScaler()` + `DBSCAN(eps=0.32, min_samples=5)` returning integer cluster labels separating the two interlocking crescents cleanly.",
+  "predict_quiz": {
+    "prompt": "Why does `KMeans` fail on two interlocking crescent moons (`make_moons`), whereas `DBSCAN` succeeds?",
+    "options": [
+      "`KMeans` only supports 1D arrays",
+      "`KMeans` partitions space into convex Voronoi cells around centroids, whereas `DBSCAN` connects density-reachable neighborhoods of arbitrary non-convex shape",
+      "`DBSCAN` uses supervised class labels during `.fit()`",
+      "`KMeans` requires at least 10 clusters"
+    ],
+    "answer_index": 1,
+    "explanation": "K-Means assigns points strictly by Euclidean distance to spherical centroids, cutting right through interlocking crescents. Density-based DBSCAN traces connected dense chains regardless of geometry."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.cluster import DBSCAN, KMeans\nfrom sklearn.datasets import make_moons\nfrom sklearn.decomposition import PCA\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nWINE_CSV = DATA_DIR / \"wine_chemistry.csv\"\n\n\ndef pca_and_kmeans_wine(df: pd.DataFrame, k_values: list[int] | None = None) -> dict:\n    \"\"\"Scale wine_chemistry.csv, fit PCA(0.90), sweep KMeans silhouette scores, and report ARI vs cultivar.\"\"\"\n    pass\n\n\ndef cluster_nonconvex_moons(X_moons: np.ndarray) -> np.ndarray:\n    \"\"\"Scale X_moons and cluster with DBSCAN(eps=0.32, min_samples=5).\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(WINE_CSV)\n    out = pca_and_kmeans_wine(df)\n    if out is not None:\n        print(\"Wine PCA + KMeans:\", out)\n    Xm, _ = make_moons(n_samples=220, noise=0.06, random_state=42)\n    lbl = cluster_nonconvex_moons(Xm)\n    if lbl is not None:\n        fig, ax = plt.subplots(figsize=(5.6, 3.4))\n        ax.scatter(Xm[:, 0], Xm[:, 1], c=lbl, cmap=\"viridis\", s=24)\n        ax.set_title(\"DBSCAN on Non-Convex Moons\")\n        plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.datasets import make_moons\nfrom sklearn.metrics import adjusted_rand_score\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"wine_chemistry.csv\")\nres = pca_and_kmeans_wine(df, k_values=[2, 3, 4, 5, 6])\nassert set(res.keys()) == {\"n_components_90\", \"pc2_variance_ratio\", \"best_k\", \"silhouettes\", \"best_ari\"}\nassert 6 <= res[\"n_components_90\"] <= 9\nassert 0.50 <= res[\"pc2_variance_ratio\"] <= 0.65\nassert res[\"best_k\"] == 3, f\"Expected silhouette to pick k=3 cultivars, got {res['best_k']}\"\nassert res[\"best_ari\"] > 0.80, f\"Expected strong unsupervised cultivar recovery ARI > 0.80, got {res['best_ari']:.3f}\"\n\nXm, ym = make_moons(n_samples=220, noise=0.06, random_state=42)\nlabels = cluster_nonconvex_moons(Xm)\nassert labels.shape == (220,)\nassert adjusted_rand_score(ym, labels) > 0.95\n",
+  "hints": [
+    "Always fit `X_scaled = StandardScaler().fit_transform(X)` first! Then `pca = PCA(n_components=0.90, random_state=42).fit(X_scaled)` gives `pca.n_components_` and `pca.explained_variance_ratio_[:2].sum()`.",
+    "Loop `for k in ks: labels = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X_scaled); silhouettes[k] = float(silhouette_score(X_scaled, labels))` and keep the labels for `best_k` to compute `adjusted_rand_score(df['cultivar'], best_labels)`.",
+    "In `cluster_nonconvex_moons`, run `DBSCAN(eps=0.32, min_samples=5).fit_predict(StandardScaler().fit_transform(X_moons))`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.cluster import DBSCAN, KMeans\nfrom sklearn.datasets import make_moons\nfrom sklearn.decomposition import PCA\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nWINE_CSV = DATA_DIR / \"wine_chemistry.csv\"\n\n\ndef pca_and_kmeans_wine(df: pd.DataFrame, k_values: list[int] | None = None) -> dict:\n    \"\"\"Scale wine_chemistry.csv, fit PCA(0.90), sweep KMeans silhouette scores, and report ARI vs cultivar.\"\"\"\n    ks = k_values if k_values is not None else [2, 3, 4, 5, 6]\n    X = df.drop(columns=[\"cultivar\"])\n    X_scaled = StandardScaler().fit_transform(X)\n\n    pca = PCA(n_components=0.90, random_state=42).fit(X_scaled)\n    silhouettes: dict[int, float] = {}\n    labels_by_k: dict[int, np.ndarray] = {}\n    for k in ks:\n        labels = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X_scaled)\n        silhouettes[int(k)] = float(silhouette_score(X_scaled, labels))\n        labels_by_k[int(k)] = labels\n\n    best_k = max(silhouettes, key=silhouettes.get)\n    best_ari = float(adjusted_rand_score(df[\"cultivar\"], labels_by_k[best_k]))\n\n    return {\n        \"n_components_90\": int(pca.n_components_),\n        \"pc2_variance_ratio\": float(pca.explained_variance_ratio_[:2].sum()),\n        \"best_k\": int(best_k),\n        \"silhouettes\": silhouettes,\n        \"best_ari\": best_ari,\n    }\n\n\ndef cluster_nonconvex_moons(X_moons: np.ndarray) -> np.ndarray:\n    \"\"\"Scale X_moons and cluster with DBSCAN(eps=0.32, min_samples=5).\"\"\"\n    X_scaled = StandardScaler().fit_transform(X_moons)\n    return DBSCAN(eps=0.32, min_samples=5).fit_predict(X_scaled)\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(WINE_CSV)\n    print(\"Wine PCA + KMeans:\", pca_and_kmeans_wine(df))\n    Xm, _ = make_moons(n_samples=220, noise=0.06, random_state=42)\n    lbl = cluster_nonconvex_moons(Xm)\n    fig, ax = plt.subplots(figsize=(5.6, 3.4))\n    ax.scatter(Xm[:, 0], Xm[:, 1], c=lbl, cmap=\"viridis\", s=24)\n    ax.set_title(\"DBSCAN on Non-Convex Moons\")\n    plt.show()\n",
+  "related_drills": [
+    "sk-058",
+    "sk-059",
+    "sk-060"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn Clustering User Guide (KMeans, DBSCAN, Silhouette)",
+      "url": "https://scikit-learn.org/stable/modules/clustering.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Scikit-learn PCA & Dimensionality Reduction",
+      "url": "https://scikit-learn.org/stable/modules/decomposition.html#pca",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

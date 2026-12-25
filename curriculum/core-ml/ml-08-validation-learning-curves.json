@@ -1,0 +1,47 @@
+{
+  "id": "ml-08-validation-learning-curves",
+  "track": "core-ml",
+  "module": "validation-tuning",
+  "order": 8,
+  "estimated_minutes": 20,
+  "title": "Bias\u2013Variance Diagnostics: Validation & Learning Curves",
+  "mechanism_md": "## Diagnosing Underfitting vs. Overfitting Scientifically\n\nWhen a model's validation score disappoints, engineers often guess randomly\u2014collecting more rows, swapping algorithms, or tweaking hyperparameters blindly. Adapted from the **INRIA `scikit-learn-mooc`**, two diagnostic curves pinpoint the root cause immediately:\n\n### 1. Validation Curve (`validation_curve`)\nSweeps **one hyperparameter** (e.g., `DecisionTreeRegressor`'s `max_depth`) and tracks both **training** and **CV validation** score:\n- **Left side (Underfitting / High Bias)**: Both train and validation scores are poor.\n- **Sweet Spot**: Validation score peaks.\n- **Right side (Overfitting / High Variance)**: Train score climbs to `1.0`, while validation score drops and the train\u2013val gap widens dramatically.\n\n### 2. Learning Curve (`learning_curve`)\nHolds the model fixed and sweeps **training set size** (`train_sizes = np.linspace(0.2, 1.0, 5)`):\n- If train and validation curves converge at a **low score**, collecting more rows will NOT help\u2014you need richer features or higher model capacity.\n- If a wide gap persists and validation is still climbing at 100% data, **more training data** or stronger regularization WILL help!\n\n---\n\n### Your Task (on `california_housing_sample.csv`)\n1. Implement `diagnose_tree_depth(df: pd.DataFrame, depths: list[int] = [1, 2, 4, 6, 10, 16]) -> dict`:\n   - Using numeric features `['MedInc', 'HouseAge', 'AveRooms', 'Population', 'AveOccup', 'Latitude', 'Longitude']` and target `'MedHouseVal'`, call `validation_curve(DecisionTreeRegressor(random_state=42), X, y, param_name='max_depth', param_range=depths, cv=5, scoring='r2')`.\n   - Return `{\"depths\": depths, \"train_mean\": list[float], \"val_mean\": list[float], \"best_depth\": int, \"overfit_gap_at_max_depth\": float}` where `overfit_gap_at_max_depth = train_mean[-1] - val_mean[-1]`.\n2. Implement `plot_validation_curve(diag: dict) -> plt.Figure` rendering train vs. validation $R^2$ curves with a vertical dashed marker at `best_depth` and a legend.",
+  "predict_quiz": {
+    "prompt": "On a learning curve, both training error and validation error plateau early at a high error value with almost no gap between them. What should you do next?",
+    "options": [
+      "Collect 10x more training rows of the exact same features",
+      "Increase regularization strength even further",
+      "Reduce bias: engineer better features or switch to a more expressive model family",
+      "Decrease the number of cross-validation folds"
+    ],
+    "answer_index": 2,
+    "explanation": "Converging training and validation curves at poor performance is the signature of **high bias (underfitting)**\u2014more rows won't help a model that can't even fit the training data well."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.model_selection import validation_curve\nfrom sklearn.tree import DecisionTreeRegressor\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\nNUM_COLS = [\"MedInc\", \"HouseAge\", \"AveRooms\", \"Population\", \"AveOccup\", \"Latitude\", \"Longitude\"]\n\n\ndef diagnose_tree_depth(df: pd.DataFrame, depths: list[int] | None = None) -> dict:\n    \"\"\"Run 5-fold validation_curve over max_depth on DecisionTreeRegressor.\"\"\"\n    pass\n\n\ndef plot_validation_curve(diag: dict) -> plt.Figure:\n    \"\"\"Plot mean train vs CV validation R2 across tree depths with a marker at best_depth.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    diag = diagnose_tree_depth(df)\n    if diag is not None:\n        print(\"Best depth:\", diag[\"best_depth\"], \"Overfit gap at max depth:\", round(diag[\"overfit_gap_at_max_depth\"], 3))\n        fig = plot_validation_curve(diag)\n        if fig is not None:\n            plt.show()\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport matplotlib.figure\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"california_housing_sample.csv\")\ndiag = diagnose_tree_depth(df, depths=[1, 2, 4, 6, 10, 16])\nassert diag[\"depths\"] == [1, 2, 4, 6, 10, 16]\nassert len(diag[\"train_mean\"]) == 6 and len(diag[\"val_mean\"]) == 6\n# Deep tree overfits heavily: train R2 near 1.0, big gap to validation R2\nassert diag[\"train_mean\"][-1] > 0.95\nassert diag[\"overfit_gap_at_max_depth\"] > 0.35\nassert diag[\"best_depth\"] in (2, 4, 6)\n\nfig = plot_validation_curve(diag)\nassert isinstance(fig, matplotlib.figure.Figure)\nax = fig.axes[0]\nassert len(ax.lines) >= 3\nassert ax.get_legend() is not None\n",
+  "hints": [
+    "Default `depths = depths or [1, 2, 4, 6, 10, 16]`, then call `train_scores, val_scores = validation_curve(DecisionTreeRegressor(random_state=42), df[NUM_COLS], df['MedHouseVal'], param_name='max_depth', param_range=depths, cv=5, scoring='r2')`.",
+    "Average across folds (`axis=1`): `train_mean = train_scores.mean(axis=1).tolist()`, `val_mean = val_scores.mean(axis=1).tolist()`, and pick `best_depth = depths[int(np.argmax(val_mean))]`.",
+    "In `plot_validation_curve`, plot `train_mean` and `val_mean` with labels, add `ax.axvline(diag['best_depth'], linestyle='--', label=f'Best depth={diag[\"best_depth\"]}')`, and call `ax.legend()`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.model_selection import validation_curve\nfrom sklearn.tree import DecisionTreeRegressor\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\nNUM_COLS = [\"MedInc\", \"HouseAge\", \"AveRooms\", \"Population\", \"AveOccup\", \"Latitude\", \"Longitude\"]\n\n\ndef diagnose_tree_depth(df: pd.DataFrame, depths: list[int] | None = None) -> dict:\n    \"\"\"Run 5-fold validation_curve over max_depth on DecisionTreeRegressor.\"\"\"\n    depth_list = depths if depths is not None else [1, 2, 4, 6, 10, 16]\n    X = df[NUM_COLS]\n    y = df[\"MedHouseVal\"]\n    train_scores, val_scores = validation_curve(\n        DecisionTreeRegressor(random_state=42),\n        X,\n        y,\n        param_name=\"max_depth\",\n        param_range=depth_list,\n        cv=5,\n        scoring=\"r2\",\n    )\n    train_mean = [float(v) for v in train_scores.mean(axis=1)]\n    val_mean = [float(v) for v in val_scores.mean(axis=1)]\n    best_idx = int(np.argmax(val_mean))\n    return {\n        \"depths\": list(depth_list),\n        \"train_mean\": train_mean,\n        \"val_mean\": val_mean,\n        \"best_depth\": int(depth_list[best_idx]),\n        \"overfit_gap_at_max_depth\": float(train_mean[-1] - val_mean[-1]),\n    }\n\n\ndef plot_validation_curve(diag: dict) -> plt.Figure:\n    \"\"\"Plot mean train vs CV validation R2 across tree depths with a marker at best_depth.\"\"\"\n    fig, ax = plt.subplots(figsize=(6.4, 3.6), layout=\"constrained\")\n    ax.plot(diag[\"depths\"], diag[\"train_mean\"], marker=\"o\", color=\"#0284c7\", linewidth=2, label=\"Train R\u00b2\")\n    ax.plot(diag[\"depths\"], diag[\"val_mean\"], marker=\"s\", color=\"#10b981\", linewidth=2, label=\"5-Fold Val R\u00b2\")\n    ax.axvline(diag[\"best_depth\"], linestyle=\"--\", color=\"#f59e0b\", label=f\"Best depth = {diag['best_depth']}\")\n    ax.set_xlabel(\"max_depth\")\n    ax.set_ylabel(\"R\u00b2 Score\")\n    ax.set_title(\"Validation Curve: Underfitting vs. Overfitting\")\n    ax.legend(frameon=False)\n    ax.grid(True, linestyle=\"--\", alpha=0.3)\n    return fig\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    diag = diagnose_tree_depth(df)\n    print(\"Best depth:\", diag[\"best_depth\"], \"Overfit gap at max depth:\", round(diag[\"overfit_gap_at_max_depth\"], 3))\n    fig = plot_validation_curve(diag)\n    plt.show()\n",
+  "related_drills": [
+    "sk-045",
+    "sk-048",
+    "sk-050"
+  ],
+  "resources": [
+    {
+      "title": "INRIA MOOC \u2014 Overfitting vs. Underfitting & Validation Curves (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/overfitting/overfitting_module_intro.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Scikit-learn Validation & Learning Curves",
+      "url": "https://scikit-learn.org/stable/modules/learning_curve.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

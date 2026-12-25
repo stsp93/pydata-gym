@@ -1,0 +1,47 @@
+{
+  "id": "ml-11-decision-trees-random-forests",
+  "track": "core-ml",
+  "module": "trees-ensembles-unsupervised",
+  "order": 11,
+  "estimated_minutes": 20,
+  "title": "Decision Trees, Overfitting Controls & Random Forest OOB Score",
+  "mechanism_md": "## From High-Variance Trees to Variance-Reduced Random Forests\n\nA single unpruned `DecisionTreeRegressor` splits recursively until every leaf holds 1 sample\u2014achieving `train R\u00b2 = 1.00` while memorizing noise (**low bias, extreme variance**). Notice also that trees are **monotonic-transform invariant**: unlike linear models or SVMs, trees do NOT need `StandardScaler()`!\n\n### How Random Forests Slash Variance\n1. **Bootstrap Aggregating (Bagging)**: Each tree trains on a bootstrap sample (~63.2% unique rows) of `X_train`.\n2. **Feature Subsampling (`max_features`)**: Each split considers only a random subset of features, decorrelating the individual trees so averaging their predictions cancels variance.\n3. **Free Out-of-Bag Validation (`oob_score=True`)**: The ~36.8% of rows left out of each tree's bootstrap sample serve as an automatic built-in validation set (`rf.oob_score_`) without needing a separate validation split!\n\n---\n\n### Your Task (on `california_housing_sample.csv`)\nImplement `compare_tree_vs_forest(df: pd.DataFrame) -> dict`:\n- Use numeric features `['MedInc', 'HouseAge', 'AveRooms', 'Population', 'AveOccup', 'Latitude', 'Longitude']` and target `'MedHouseVal'`, split 80/20 (`random_state=42`).\n- Fit three regressors:\n  1. `unpruned_tree`: `DecisionTreeRegressor(random_state=42)` (no depth limit)\n  2. `pruned_tree`: `DecisionTreeRegressor(max_depth=5, min_samples_leaf=8, random_state=42)`\n  3. `forest`: `RandomForestRegressor(n_estimators=120, min_samples_leaf=3, oob_score=True, random_state=42)`\n- Return `{\"unpruned_train_r2\", \"unpruned_test_r2\", \"pruned_test_r2\", \"forest_test_r2\", \"forest_oob_r2\"}` as floats.",
+  "predict_quiz": {
+    "prompt": "Why does a `RandomForestClassifier` with `bootstrap=True` let you compute `oob_score_` without holding out an explicit validation split?",
+    "options": [
+      "It evaluates each tree on the entire training set",
+      "Each tree's bootstrap resample omits ~36.8% of training rows, so every training row can be predicted strictly by the subset of trees that never saw it",
+      "It automatically runs 10-fold cross-validation internally",
+      "It reserves the last 20% of rows as a static validation fold"
+    ],
+    "answer_index": 1,
+    "explanation": "Sampling $n$ items with replacement leaves $(1 - 1/n)^n \\to e^{-1} \\approx 36.8\\%$ of rows out-of-bag per tree\u2014providing an almost-free internal generalization estimate."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeRegressor\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\nNUM_COLS = [\"MedInc\", \"HouseAge\", \"AveRooms\", \"Population\", \"AveOccup\", \"Latitude\", \"Longitude\"]\n\n\ndef compare_tree_vs_forest(df: pd.DataFrame) -> dict:\n    \"\"\"Compare unpruned tree, pruned tree, and OOB RandomForestRegressor on california_housing_sample.csv.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    print(compare_tree_vs_forest(df))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"california_housing_sample.csv\")\nres = compare_tree_vs_forest(df)\nassert set(res.keys()) == {\n    \"unpruned_train_r2\",\n    \"unpruned_test_r2\",\n    \"pruned_test_r2\",\n    \"forest_test_r2\",\n    \"forest_oob_r2\",\n}\nassert res[\"unpruned_train_r2\"] > 0.99\nassert res[\"pruned_test_r2\"] > res[\"unpruned_test_r2\"]\nassert res[\"forest_test_r2\"] > res[\"pruned_test_r2\"]\nassert res[\"forest_test_r2\"] > 0.55\nassert abs(res[\"forest_oob_r2\"] - res[\"forest_test_r2\"]) < 0.18\n",
+  "hints": [
+    "Split `X_train, X_test, y_train, y_test = train_test_split(df[NUM_COLS], df['MedHouseVal'], test_size=0.2, random_state=42)`.",
+    "Fit `unpruned`, `pruned`, and `forest` with the exact hyperparameters from the task specification (`oob_score=True` on `RandomForestRegressor`).",
+    "Score each model with `.score(X_test, y_test)` (returns $R^2$ for regressors) and read `forest.oob_score_`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeRegressor\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\nNUM_COLS = [\"MedInc\", \"HouseAge\", \"AveRooms\", \"Population\", \"AveOccup\", \"Latitude\", \"Longitude\"]\n\n\ndef compare_tree_vs_forest(df: pd.DataFrame) -> dict:\n    \"\"\"Compare unpruned tree, pruned tree, and OOB RandomForestRegressor on california_housing_sample.csv.\"\"\"\n    X = df[NUM_COLS]\n    y = df[\"MedHouseVal\"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n    unpruned = DecisionTreeRegressor(random_state=42).fit(X_train, y_train)\n    pruned = DecisionTreeRegressor(max_depth=5, min_samples_leaf=8, random_state=42).fit(X_train, y_train)\n    forest = RandomForestRegressor(\n        n_estimators=120,\n        min_samples_leaf=3,\n        oob_score=True,\n        random_state=42,\n    ).fit(X_train, y_train)\n\n    return {\n        \"unpruned_train_r2\": float(unpruned.score(X_train, y_train)),\n        \"unpruned_test_r2\": float(unpruned.score(X_test, y_test)),\n        \"pruned_test_r2\": float(pruned.score(X_test, y_test)),\n        \"forest_test_r2\": float(forest.score(X_test, y_test)),\n        \"forest_oob_r2\": float(forest.oob_score_),\n    }\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    print(compare_tree_vs_forest(df))\n",
+  "related_drills": [
+    "sk-051",
+    "sk-052",
+    "sk-053"
+  ],
+  "resources": [
+    {
+      "title": "INRIA MOOC \u2014 Decision Trees & Ensemble Bagging (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/ensemble/ensemble_module_intro.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Scikit-learn Random Forests & Ensemble Methods",
+      "url": "https://scikit-learn.org/stable/modules/ensemble.html#forest",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}

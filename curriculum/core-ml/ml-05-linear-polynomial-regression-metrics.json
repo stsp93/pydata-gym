@@ -1,0 +1,48 @@
+{
+  "id": "ml-05-linear-polynomial-regression-metrics",
+  "track": "core-ml",
+  "module": "regression-regularization",
+  "order": 5,
+  "estimated_minutes": 20,
+  "title": "Linear & Polynomial Regression, Metrics (R\u00b2, MAE, RMSE) & Target Transforms",
+  "mechanism_md": "## Regression Evaluation & Non-Linear Feature Expansion\n\nIn regression, picking the right metric and handling non-linearity cleanly separates toy notebooks from production models:\n\n### 1. Comparing $R^2$, MAE, and RMSE\n- **$R^2$ (`r2_score`)**: Fraction of variance explained relative to predicting the constant mean $\\bar{y}$. Can be **negative** on a test set if your model is worse than predicting $\\bar{y}$!\n- **MAE (`mean_absolute_error`)**: Median-focused, linear penalty in target units\u2014robust to large outliers.\n- **RMSE (`root_mean_squared_error`)**: Squares errors before averaging, penalizing big misses heavily (also in target units).\n\n### 2. Polynomial Features + `TransformedTargetRegressor`\n- A linear model can fit curved relationships (like fuel efficiency `mpg` vs `weight` and `horsepower` in `auto_mpg_clean.csv`) by adding `PolynomialFeatures(degree=2, include_bias=False)` inside a `Pipeline`.\n- When a strictly positive target $y$ is right-skewed (prices, latencies, MPG), fitting on $\\log(1 + y)$ stabilizes error variance. Wrap your pipeline in **`TransformedTargetRegressor(regressor=pipe, func=np.log1p, inverse_func=np.expm1)`** so `.predict()` automatically returns predictions back in original target units!\n\n---\n\n### Your Task (on `auto_mpg_clean.csv`)\n1. Implement `evaluate_regression(y_true, y_pred) -> dict[str, float]` returning `{\"r2\": ..., \"mae\": ..., \"rmse\": ...}` using scikit-learn metrics.\n2. Implement `compare_mpg_models(df: pd.DataFrame) -> dict[str, dict[str, float]]`:\n   - Use features `[\"cylinders\", \"displacement\", \"horsepower\", \"weight\", \"acceleration\", \"model_year\"]` and target `\"mpg\"`, split 80/20 (`random_state=42`).\n   - Build and evaluate three leak-free pipelines on the held-out test set:\n     - `\"linear\"`: `SimpleImputer(median)` \u2192 `StandardScaler()` \u2192 `LinearRegression()`\n     - `\"poly2\"`: `SimpleImputer(median)` \u2192 `PolynomialFeatures(degree=2, include_bias=False)` \u2192 `StandardScaler()` \u2192 `Ridge(alpha=1.0)`\n     - `\"poly2_log_target\"`: `TransformedTargetRegressor` wrapping the `poly2` pipeline with `func=np.log1p, inverse_func=np.expm1`.\n   - Return `{\"linear\": metrics, \"poly2\": metrics, \"poly2_log_target\": metrics}`.",
+  "predict_quiz": {
+    "prompt": "Why does scikit-learn provide `TransformedTargetRegressor` instead of manually calling `np.log1p(y_train)` before `.fit()`?",
+    "options": [
+      "Because `np.log1p` does not work on Pandas Series",
+      "It encapsulates both `func` during `.fit()` and `inverse_func` during `.predict()`, ensuring cross-validation and production inference always score in original target units",
+      "It doubles training speed on multi-core CPUs",
+      "It automatically removes outliers from `y_train`"
+    ],
+    "answer_index": 1,
+    "explanation": "Manual target transforms frequently cause scoring bugs (evaluating RMSE on log-dollars vs raw dollars) or forgotten inverse transforms at inference time. `TransformedTargetRegressor` guarantees consistency."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import TransformedTargetRegressor\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LinearRegression, Ridge\nfrom sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import PolynomialFeatures, StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\nFEATURES = [\"cylinders\", \"displacement\", \"horsepower\", \"weight\", \"acceleration\", \"model_year\"]\n\n\ndef evaluate_regression(y_true, y_pred) -> dict[str, float]:\n    \"\"\"Return dict with float keys 'r2', 'mae', and 'rmse'.\"\"\"\n    pass\n\n\ndef compare_mpg_models(df: pd.DataFrame) -> dict[str, dict[str, float]]:\n    \"\"\"Compare linear, degree-2 polynomial Ridge, and log-target polynomial Ridge on auto_mpg_clean.csv.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(MPG_CSV)\n    res = compare_mpg_models(df)\n    if res is not None:\n        for name, m in res.items():\n            print(f\"{name:18s} -> R2={m['r2']:.4f}, MAE={m['mae']:.2f}, RMSE={m['rmse']:.2f}\")\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n\nm = evaluate_regression([2.0, 4.0, 6.0], [2.0, 5.0, 5.0])\nassert set(m.keys()) == {\"r2\", \"mae\", \"rmse\"}\nassert np.isclose(m[\"mae\"], 2.0 / 3.0)\nassert np.isclose(m[\"rmse\"], np.sqrt(2.0 / 3.0))\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"auto_mpg_clean.csv\")\nres = compare_mpg_models(df)\nassert set(res.keys()) == {\"linear\", \"poly2\", \"poly2_log_target\"}\nassert res[\"linear\"][\"r2\"] > 0.78\n# Non-linear degree-2 interactions strictly beat plain linear on Auto MPG!\nassert res[\"poly2\"][\"r2\"] > res[\"linear\"][\"r2\"]\nassert res[\"poly2\"][\"rmse\"] < res[\"linear\"][\"rmse\"]\nassert res[\"poly2_log_target\"][\"r2\"] > res[\"linear\"][\"r2\"]\n",
+  "hints": [
+    "In `evaluate_regression`, return `{'r2': float(r2_score(y_true, y_pred)), 'mae': float(mean_absolute_error(y_true, y_pred)), 'rmse': float(root_mean_squared_error(y_true, y_pred))}`.",
+    "Split once with `X_train, X_test, y_train, y_test = train_test_split(df[FEATURES], df['mpg'], test_size=0.2, random_state=42)` so all three models share the exact same test fold.",
+    "Wrap a fresh copy of the poly2 pipeline inside `TransformedTargetRegressor(regressor=..., func=np.log1p, inverse_func=np.expm1)` and call `.fit(X_train, y_train)` / `.predict(X_test)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import TransformedTargetRegressor\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LinearRegression, Ridge\nfrom sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import PolynomialFeatures, StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nMPG_CSV = DATA_DIR / \"auto_mpg_clean.csv\"\nFEATURES = [\"cylinders\", \"displacement\", \"horsepower\", \"weight\", \"acceleration\", \"model_year\"]\n\n\ndef evaluate_regression(y_true, y_pred) -> dict[str, float]:\n    \"\"\"Return dict with float keys 'r2', 'mae', and 'rmse'.\"\"\"\n    return {\n        \"r2\": float(r2_score(y_true, y_pred)),\n        \"mae\": float(mean_absolute_error(y_true, y_pred)),\n        \"rmse\": float(root_mean_squared_error(y_true, y_pred)),\n    }\n\n\ndef _make_poly_pipe() -> Pipeline:\n    return Pipeline([\n        (\"imputer\", SimpleImputer(strategy=\"median\")),\n        (\"poly\", PolynomialFeatures(degree=2, include_bias=False)),\n        (\"scaler\", StandardScaler()),\n        (\"model\", Ridge(alpha=1.0)),\n    ])\n\n\ndef compare_mpg_models(df: pd.DataFrame) -> dict[str, dict[str, float]]:\n    \"\"\"Compare linear, degree-2 polynomial Ridge, and log-target polynomial Ridge on auto_mpg_clean.csv.\"\"\"\n    X = df[FEATURES]\n    y = df[\"mpg\"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n    models = {\n        \"linear\": Pipeline([\n            (\"imputer\", SimpleImputer(strategy=\"median\")),\n            (\"scaler\", StandardScaler()),\n            (\"model\", LinearRegression()),\n        ]),\n        \"poly2\": _make_poly_pipe(),\n        \"poly2_log_target\": TransformedTargetRegressor(\n            regressor=_make_poly_pipe(),\n            func=np.log1p,\n            inverse_func=np.expm1,\n        ),\n    }\n\n    results: dict[str, dict[str, float]] = {}\n    for name, est in models.items():\n        est.fit(X_train, y_train)\n        preds = est.predict(X_test)\n        results[name] = evaluate_regression(y_test, preds)\n    return results\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(MPG_CSV)\n    for name, m in compare_mpg_models(df).items():\n        print(f\"{name:18s} -> R2={m['r2']:.4f}, MAE={m['mae']:.2f}, RMSE={m['rmse']:.2f}\")\n",
+  "related_drills": [
+    "sk-016",
+    "sk-021",
+    "sk-030",
+    "sk-040"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn Linear Models & Polynomial Regression",
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "INRIA MOOC \u2014 Linear Models & Non-linear Feature Engineering (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/linear_models/linear_models_module_intro.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    }
+  ]
+}

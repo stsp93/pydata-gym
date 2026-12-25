@@ -1,0 +1,55 @@
+{
+  "id": "ml-04-pandas-output-feature-names",
+  "track": "core-ml",
+  "module": "sklearn-foundations",
+  "order": 4,
+  "estimated_minutes": 18,
+  "title": "Modern set_output(transform='pandas'), Column Selectors & Feature Tracing",
+  "from_other_langs": [
+    {
+      "concept": "Preserving Column Names",
+      "other_lang": "Legacy sklearn stripped DataFrames to anonymous NumPy arrays",
+      "python": "preprocessor.set_output(transform='pandas') + get_feature_names_out()",
+      "note": "Requires dense output (`OneHotEncoder(sparse_output=False)`); keeps named DataFrame columns all the way into your estimator!"
+    }
+  ],
+  "mechanism_md": "## Keeping Column Names Alive Through Scikit-learn Pipelines\n\nFor years, passing a Pandas DataFrame into `ColumnTransformer` returned an anonymous NumPy array (or SciPy sparse matrix)\u2014making it painful to match model coefficients back to original feature names.\n\n### Modern Scikit-learn Pandas API\n1. **Dynamic column routing (`make_column_selector`)**: Instead of hardcoding column lists that break when a new column arrives, select columns by dtype (`dtype_include=np.number` vs `dtype_exclude=np.number` \u2014 works cleanly across both Pandas 2 `object` and Pandas 3 `str` dtypes!).\n2. **`set_output(transform='pandas')`**: Calling `.set_output(transform='pandas')` on a transformer or `ColumnTransformer` instructs `.fit_transform()` and `.transform()` to return a **Pandas DataFrame** with clean prefixed column names (`num__MedInc`, `cat__Region_BayArea`)! **Gotcha**: `OneHotEncoder` defaults to sparse output (`sparse_output=True`), which cannot become a dense DataFrame\u2014always pass `sparse_output=False`.\n3. **`FunctionTransformer` + `feature_names_out='one-to-one'`**: Wrap stateless math transforms like `np.log1p` cleanly inside a pipeline so `get_feature_names_out()` still works!\n\n---\n\n### Your Task (on `california_housing_sample.csv`)\n1. Implement `build_pandas_preprocessor() -> ColumnTransformer` using `make_column_selector`:\n   - Numeric branch (`dtype_include=np.number`): `SimpleImputer(strategy='median')` \u2192 `StandardScaler()`\n   - Categorical branch (`dtype_exclude=np.number`): `SimpleImputer(strategy='most_frequent')` \u2192 `OneHotEncoder(handle_unknown='ignore', sparse_output=False)`\n   - Call `.set_output(transform='pandas')` on the `ColumnTransformer` and return it.\n2. Implement `fit_and_rank_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]`:\n   - Drop `MedHouseVal` as target `y`, transform `X` with `build_pandas_preprocessor()` into a Pandas DataFrame `X_df`.\n   - Fit `Ridge(alpha=1.0)` on `(X_df, y)` and return `(X_df, coef_series)` where `coef_series` maps each transformed column name to its coefficient, sorted descending by `abs(coef)`.",
+  "predict_quiz": {
+    "prompt": "Why does calling `ColumnTransformer(...).set_output(transform='pandas')` raise a `ValueError` if you forget `sparse_output=False` on `OneHotEncoder`?",
+    "options": [
+      "Because `OneHotEncoder` does not support string columns",
+      "Because Pandas output configuration requires dense arrays, and `OneHotEncoder` returns a SciPy sparse matrix by default",
+      "Because `set_output` only works with `StandardScaler`",
+      "Because `OneHotEncoder` drops column names permanently"
+    ],
+    "answer_index": 1,
+    "explanation": "Scikit-learn's `set_output(transform='pandas')` does not convert sparse CSR matrices into DataFrames automatically; setting `OneHotEncoder(sparse_output=False)` emits a dense array cleanly."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer, make_column_selector\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import Ridge\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\n\n\ndef build_pandas_preprocessor() -> ColumnTransformer:\n    \"\"\"Return a ColumnTransformer configured with set_output(transform='pandas').\"\"\"\n    pass\n\n\ndef fit_and_rank_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:\n    \"\"\"Transform X to a named DataFrame, fit Ridge(alpha=1.0), and rank coefficients by abs value.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    out = fit_and_rank_features(df)\n    if out is not None:\n        X_df, coefs = out\n        print(\"Transformed DataFrame shape:\", X_df.shape)\n        print(\"Top 5 Ridge coefficients:\\n\", coefs.head(5))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"california_housing_sample.csv\")\nX_df, coefs = fit_and_rank_features(df)\n\nassert isinstance(X_df, pd.DataFrame)\nassert X_df.isna().sum().sum() == 0\nassert len(X_df) == len(df)\nassert any(\"MedInc\" in c for c in X_df.columns)\nassert any(\"Region\" in c for c in X_df.columns)\n\nassert isinstance(coefs, pd.Series)\nassert list(coefs.index) == list(coefs.reindex(coefs.abs().sort_values(ascending=False).index).index)\nassert len(coefs) == X_df.shape[1]\n# Median income is the strongest positive predictor of California housing value\nassert any(\"MedInc\" in name for name in coefs.index[:3])\n",
+  "hints": [
+    "Build `num_pipe = Pipeline([('imp', SimpleImputer(strategy='median')), ('scale', StandardScaler())])` and `cat_pipe = Pipeline([('imp', SimpleImputer(strategy='most_frequent')), ('ohe', OneHotEncoder(handle_unknown='ignore', sparse_output=False))])`.",
+    "Wire `ColumnTransformer([('num', num_pipe, make_column_selector(dtype_include=np.number)), ('cat', cat_pipe, make_column_selector(dtype_exclude=np.number))])` and call `.set_output(transform='pandas')`.",
+    "In `fit_and_rank_features`, fit `X_df = prep.fit_transform(X)`, fit `model = Ridge(alpha=1.0).fit(X_df, y)`, construct `pd.Series(model.coef_, index=X_df.columns)`, and sort via `s.reindex(s.abs().sort_values(ascending=False).index)`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer, make_column_selector\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import Ridge\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nHOUSING_CSV = DATA_DIR / \"california_housing_sample.csv\"\n\n\ndef build_pandas_preprocessor() -> ColumnTransformer:\n    \"\"\"Return a ColumnTransformer configured with set_output(transform='pandas').\"\"\"\n    num_pipe = Pipeline([\n        (\"imputer\", SimpleImputer(strategy=\"median\")),\n        (\"scaler\", StandardScaler()),\n    ])\n    cat_pipe = Pipeline([\n        (\"imputer\", SimpleImputer(strategy=\"most_frequent\")),\n        (\"ohe\", OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False)),\n    ])\n    prep = ColumnTransformer([\n        (\"num\", num_pipe, make_column_selector(dtype_include=np.number)),\n        (\"cat\", cat_pipe, make_column_selector(dtype_exclude=np.number)),\n    ])\n    prep.set_output(transform=\"pandas\")\n    return prep\n\n\ndef fit_and_rank_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:\n    \"\"\"Transform X to a named DataFrame, fit Ridge(alpha=1.0), and rank coefficients by abs value.\"\"\"\n    X = df.drop(columns=[\"MedHouseVal\"])\n    y = df[\"MedHouseVal\"]\n    prep = build_pandas_preprocessor()\n    X_df = prep.fit_transform(X)\n    model = Ridge(alpha=1.0).fit(X_df, y)\n    coefs = pd.Series(model.coef_, index=X_df.columns)\n    coefs = coefs.reindex(coefs.abs().sort_values(ascending=False).index)\n    return X_df, coefs\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(HOUSING_CSV)\n    X_df, coefs = fit_and_rank_features(df)\n    print(\"Transformed DataFrame shape:\", X_df.shape)\n    print(\"Top 5 Ridge coefficients:\\n\", coefs.head(5))\n",
+  "related_drills": [
+    "sk-011",
+    "sk-012",
+    "sk-015"
+  ],
+  "resources": [
+    {
+      "title": "Scikit-learn set_output API (Pandas Output)",
+      "url": "https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_set_output.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "INRIA MOOC \u2014 Predictive Modeling Pipelines (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/predictive_modeling_pipeline/predictive_modeling_pipeline_module_intro.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    }
+  ]
+}

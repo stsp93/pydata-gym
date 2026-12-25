@@ -1,0 +1,48 @@
+{
+  "id": "ml-07-imbalanced-thresholds-calibration",
+  "track": "core-ml",
+  "module": "regression-regularization",
+  "order": 7,
+  "estimated_minutes": 20,
+  "title": "Imbalanced Classification, Precision\u2013Recall AUC & Threshold Tuning",
+  "mechanism_md": "## Why 97% Accuracy & Default `threshold=0.5` Fail on Rare Events\n\nIn fraud detection, equipment failure, or rare disease screening where only **3\u20135%** of rows are positive, a trivial classifier predicting `0` everywhere scores **95\u201397% accuracy**\u2014yet catches **0%** of positives! Even a well-trained classifier using the hardcoded `p >= 0.5` cutoff often achieves poor recall.\n\n### Three Modern Scikit-learn Tools for Imbalanced Data\n1. **Precision\u2013Recall Average Precision (`average_precision_score`)**: Unlike ROC-AUC (whose false-positive rate denominator is diluted by massive true-negative counts), Precision\u2013Recall directly measures how clean your positive alerts are as recall rises.\n2. **`class_weight='balanced'`**: Upweights minority-class errors inversely proportional to class frequency during training.\n3. **Post-Hoc Threshold Optimization (`TunedThresholdClassifierCV`)**: Introduced in Scikit-learn 1.5+, `TunedThresholdClassifierCV(estimator=pipe, scoring='f1', cv=5)` learns the optimal probability decision threshold $\\tau^*$ strictly via cross-validation\u2014separating *probability estimation* from *business decision cutoff*!\n\n---\n\n### Your Task\n1. Implement `tune_imbalanced_classifier(X_train, X_test, y_train, y_test) -> dict`:\n   - Fit a baseline `Pipeline([('scaler', StandardScaler()), ('clf', LogisticRegression(max_iter=1000))])` (default `threshold=0.5`).\n   - Fit a threshold-tuned wrapper `TunedThresholdClassifierCV(estimator=base_pipe, scoring='f1', cv=5, random_state=42)` on `(X_train, y_train)`.\n   - Return:\n     - `\"default_f1\"`: test F1 of default `0.5`-threshold baseline\n     - `\"tuned_f1\"`: test F1 of `TunedThresholdClassifierCV`\n     - `\"best_threshold\"`: `float(tuned.best_threshold_)`\n     - `\"pr_auc\"`: `float(average_precision_score(y_test, base_probs))`\n     - `\"tuned_recall\"`: `float(recall_score(y_test, tuned_preds))`.",
+  "predict_quiz": {
+    "prompt": "On a 2% positive fraud dataset, why is Average Precision (PR-AUC) usually more informative than ROC-AUC?",
+    "options": [
+      "ROC-AUC cannot be computed when classes are imbalanced",
+      "Because massive true-negative counts keep False Positive Rate small even when false alarms vastly outnumber true fraud detections, whereas Precision directly exposes false alarms",
+      "PR-AUC always gives a higher numerical score than ROC-AUC",
+      "PR-AUC ignores recall completely"
+    ],
+    "answer_index": 1,
+    "explanation": "If 98% of cases are negative, flagging 1% of negatives as false positives yields an FPR of only 0.01 (making ROC look stellar), yet precision collapses if true positives are rare."
+  },
+  "starter_code": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, f1_score, recall_score\nfrom sklearn.model_selection import TunedThresholdClassifierCV, train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n\ndef tune_imbalanced_classifier(X_train, X_test, y_train, y_test) -> dict:\n    \"\"\"Compare default threshold=0.5 LogisticRegression vs TunedThresholdClassifierCV(scoring='f1').\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    X, y = make_classification(\n        n_samples=1200, n_features=12, n_informative=6,\n        weights=[0.93, 0.07], class_sep=1.5, flip_y=0.01, random_state=42,\n    )\n    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, stratify=y, random_state=42)\n    print(tune_imbalanced_classifier(X_tr, X_te, y_tr, y_te))\n",
+  "test_code": "from sklearn.datasets import make_classification\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=1200,\n    n_features=12,\n    n_informative=6,\n    weights=[0.93, 0.07],\n    class_sep=1.5,\n    flip_y=0.01,\n    random_state=42,\n)\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, stratify=y, random_state=42)\nres = tune_imbalanced_classifier(X_tr, X_te, y_tr, y_te)\n\nassert set(res.keys()) == {\"default_f1\", \"tuned_f1\", \"best_threshold\", \"pr_auc\", \"tuned_recall\"}\nassert 0.05 < res[\"best_threshold\"] < 0.48, f\"Expected tuned threshold < 0.5 on 7% minority class, got {res['best_threshold']}\"\nassert res[\"tuned_f1\"] > res[\"default_f1\"]\nassert res[\"pr_auc\"] > 0.50\nassert res[\"tuned_recall\"] > 0.50\n",
+  "hints": [
+    "Create a helper `_make_pipe()` returning `Pipeline([('scaler', StandardScaler()), ('clf', LogisticRegression(max_iter=1000))])` so the baseline and tuned wrapper have independent estimators.",
+    "Fit `base = _make_pipe().fit(X_train, y_train)`, get `base_probs = base.predict_proba(X_test)[:, 1]`, and compute `default_f1 = f1_score(y_test, base.predict(X_test))` and `pr_auc = average_precision_score(y_test, base_probs)`.",
+    "Fit `tuned = TunedThresholdClassifierCV(estimator=_make_pipe(), scoring='f1', cv=5, random_state=42).fit(X_train, y_train)` and read `tuned.best_threshold_` and `tuned.predict(X_test)`."
+  ],
+  "solution_code": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, f1_score, recall_score\nfrom sklearn.model_selection import TunedThresholdClassifierCV, train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n\ndef _make_base_pipe() -> Pipeline:\n    return Pipeline([\n        (\"scaler\", StandardScaler()),\n        (\"clf\", LogisticRegression(max_iter=1000)),\n    ])\n\n\ndef tune_imbalanced_classifier(X_train, X_test, y_train, y_test) -> dict:\n    \"\"\"Compare default threshold=0.5 LogisticRegression vs TunedThresholdClassifierCV(scoring='f1').\"\"\"\n    base = _make_base_pipe().fit(X_train, y_train)\n    base_preds = base.predict(X_test)\n    base_probs = base.predict_proba(X_test)[:, 1]\n\n    tuned = TunedThresholdClassifierCV(\n        estimator=_make_base_pipe(),\n        scoring=\"f1\",\n        cv=5,\n        random_state=42,\n    ).fit(X_train, y_train)\n    tuned_preds = tuned.predict(X_test)\n\n    return {\n        \"default_f1\": float(f1_score(y_test, base_preds)),\n        \"tuned_f1\": float(f1_score(y_test, tuned_preds)),\n        \"best_threshold\": float(tuned.best_threshold_),\n        \"pr_auc\": float(average_precision_score(y_test, base_probs)),\n        \"tuned_recall\": float(recall_score(y_test, tuned_preds)),\n    }\n\n\nif __name__ == \"__main__\":\n    X, y = make_classification(\n        n_samples=1200, n_features=12, n_informative=6,\n        weights=[0.93, 0.07], class_sep=1.5, flip_y=0.01, random_state=42,\n    )\n    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, stratify=y, random_state=42)\n    print(tune_imbalanced_classifier(X_tr, X_te, y_tr, y_te))\n",
+  "related_drills": [
+    "sk-032",
+    "sk-035",
+    "sk-037",
+    "sk-038"
+  ],
+  "resources": [
+    {
+      "title": "Tuning the Decision Threshold for Class Prediction",
+      "url": "https://scikit-learn.org/stable/modules/classification_threshold.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    },
+    {
+      "title": "Precision-Recall Curves in Scikit-learn",
+      "url": "https://scikit-learn.org/stable/auto_examples/model_selection/plot_precision_recall.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "tutorial"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "ml-10-grid-randomized-search-nested-cv",
+  "track": "core-ml",
+  "module": "validation-tuning",
+  "order": 10,
+  "estimated_minutes": 20,
+  "title": "Pipeline Hyperparameter Tuning (Grid/RandomizedSearchCV) & Nested CV",
+  "mechanism_md": "## Tuning Multi-Step Pipelines Without Hyperparameter Overfitting\n\nOnce preprocessing and estimator live inside one `Pipeline`, Scikit-learn addresses nested parameters with double underscores (`__`): `step_name__param_name` (or `prep__num__imputer__strategy`!).\n\n### 1. `GridSearchCV` vs. `RandomizedSearchCV`\n- **`GridSearchCV`** evaluates the full Cartesian product of discrete lists\u2014great for 1\u20132 parameters, exponential explosion for 5+.\n- **`RandomizedSearchCV`** draws `n_iter` samples from continuous distributions (`scipy.stats.loguniform(1e-3, 1e2)`), covering orders of magnitude efficiently.\n\n### 2. Why Reporting `search.best_score_` Alone Is Optimistically Biased (Nested CV)\nPicking the best out of 50 hyperparameter combinations using CV folds overfits your hyperparameter choices to those validation folds. Passing the entire `GridSearchCV` object inside an outer `cross_val_score(search, X, y, cv=outer_cv)` performs **Nested Cross-Validation**:\n- **Inner CV**: tunes hyperparameters strictly on the outer training folds.\n- **Outer CV**: measures the true generalization performance of the *tuning procedure itself*!\n\n---\n\n### Your Task (on `wine_chemistry.csv`)\n1. Implement `tune_wine_pipeline(df: pd.DataFrame) -> dict`:\n   - Features `X = df.drop(columns=['cultivar'])`, target `y = df['cultivar']`.\n   - Build `pipe = Pipeline([('scaler', StandardScaler()), ('clf', LogisticRegression(max_iter=1000))])`.\n   - Build `grid = GridSearchCV(pipe, param_grid={'clf__C': [0.01, 0.1, 1.0, 10.0, 50.0]}, cv=StratifiedKFold(n_splits=4, shuffle=True, random_state=42), scoring='accuracy')`.\n   - Run **nested CV** via `outer_scores = cross_val_score(grid, X, y, cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42), scoring='accuracy')`.\n   - Also fit `grid.fit(X, y)` so you can return `{\"best_C\": float(grid.best_params_['clf__C']), \"inner_best_score\": float(grid.best_score_), \"nested_cv_mean\": float(outer_scores.mean()), \"nested_cv_std\": float(outer_scores.std())}`.",
+  "predict_quiz": {
+    "prompt": "Given `pipe = Pipeline([('prep', ColumnTransformer([('num', StandardScaler(), cols)])), ('clf', Ridge())])`, what parameter key tunes `Ridge`'s `alpha` inside `GridSearchCV`?",
+    "options": [
+      "`'alpha'`",
+      "`'Ridge__alpha'`",
+      "`'clf__alpha'`",
+      "`'clf.alpha'`"
+    ],
+    "answer_index": 2,
+    "explanation": "Scikit-learn addresses pipeline parameters using `<step_name>__<param_name>` (double underscore), using the step's string name (`'clf'`), not the class name."
+  },
+  "starter_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nWINE_CSV = DATA_DIR / \"wine_chemistry.csv\"\n\n\ndef tune_wine_pipeline(df: pd.DataFrame) -> dict:\n    \"\"\"Run nested CV around a GridSearchCV-tuned scaled LogisticRegression pipeline on wine_chemistry.csv.\"\"\"\n    pass\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(WINE_CSV)\n    print(tune_wine_pipeline(df))\n",
+  "test_code": "import os\nfrom pathlib import Path\nimport pandas as pd\n\ndf = pd.read_csv(Path(os.environ[\"LAB_DATA_DIR\"]) / \"wine_chemistry.csv\")\nres = tune_wine_pipeline(df)\nassert set(res.keys()) == {\"best_C\", \"inner_best_score\", \"nested_cv_mean\", \"nested_cv_std\"}\nassert res[\"best_C\"] in (0.01, 0.1, 1.0, 10.0, 50.0)\nassert res[\"inner_best_score\"] > 0.95\nassert res[\"nested_cv_mean\"] > 0.94\nassert 0.0 <= res[\"nested_cv_std\"] < 0.10\n",
+  "hints": [
+    "Create `inner_cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)` and `outer_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`.",
+    "Define `grid = GridSearchCV(pipe, param_grid={'clf__C': [0.01, 0.1, 1.0, 10.0, 50.0]}, cv=inner_cv, scoring='accuracy')`.",
+    "Run `outer_scores = cross_val_score(grid, X, y, cv=outer_cv, scoring='accuracy')` and then `grid.fit(X, y)` to extract `grid.best_params_['clf__C']` and `grid.best_score_`."
+  ],
+  "solution_code": "import os\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nDATA_DIR = Path(os.environ[\"LAB_DATA_DIR\"])\nWINE_CSV = DATA_DIR / \"wine_chemistry.csv\"\n\n\ndef tune_wine_pipeline(df: pd.DataFrame) -> dict:\n    \"\"\"Run nested CV around a GridSearchCV-tuned scaled LogisticRegression pipeline on wine_chemistry.csv.\"\"\"\n    X = df.drop(columns=[\"cultivar\"])\n    y = df[\"cultivar\"]\n\n    pipe = Pipeline([\n        (\"scaler\", StandardScaler()),\n        (\"clf\", LogisticRegression(max_iter=1000)),\n    ])\n    inner_cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)\n    outer_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)\n\n    grid = GridSearchCV(\n        pipe,\n        param_grid={\"clf__C\": [0.01, 0.1, 1.0, 10.0, 50.0]},\n        cv=inner_cv,\n        scoring=\"accuracy\",\n    )\n    outer_scores = cross_val_score(grid, X, y, cv=outer_cv, scoring=\"accuracy\")\n    grid.fit(X, y)\n\n    return {\n        \"best_C\": float(grid.best_params_[\"clf__C\"]),\n        \"inner_best_score\": float(grid.best_score_),\n        \"nested_cv_mean\": float(outer_scores.mean()),\n        \"nested_cv_std\": float(outer_scores.std()),\n    }\n\n\nif __name__ == \"__main__\":\n    df = pd.read_csv(WINE_CSV)\n    print(tune_wine_pipeline(df))\n",
+  "related_drills": [
+    "sk-046",
+    "sk-047",
+    "sk-049"
+  ],
+  "resources": [
+    {
+      "title": "INRIA MOOC \u2014 Hyperparameter Tuning & Nested CV (CC-BY)",
+      "url": "https://inria.github.io/scikit-learn-mooc/tuning/parameter_tuning_module_intro.html",
+      "source": "INRIA scikit-learn MOOC",
+      "kind": "tutorial"
+    },
+    {
+      "title": "Scikit-learn GridSearchCV & RandomizedSearchCV Guide",
+      "url": "https://scikit-learn.org/stable/modules/grid_search.html",
+      "source": "Scikit-learn Official Docs",
+      "kind": "docs"
+    }
+  ]
+}
