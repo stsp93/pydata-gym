@@ -7,6 +7,7 @@ import type {
   DrillProgress,
   DrillSummary,
   ExecuteResponse,
+  ExternalResource,
   HealthResponse,
   HintResponse,
   LanguageBridgeItem,
@@ -16,6 +17,7 @@ import type {
   ModuleWithLessons,
   PredictQuiz,
   PredictSubmitResponse,
+  ReferenceHubResponse,
   SourceRef,
   TrackWithLessons,
 } from "../types/api";
@@ -55,6 +57,7 @@ interface RawLesson {
   solution_code: string | null;
   from_other_langs: LanguageBridgeItem[];
   related_drills: string[];
+  resources?: ExternalResource[];
 }
 
 interface RawDrill {
@@ -77,6 +80,7 @@ interface StaticBundle {
   tracks: RawTrack[];
   lessons: Record<string, RawLesson>;
   drills: RawDrill[];
+  reference?: ReferenceHubResponse;
 }
 
 const LESSON_STORAGE_KEY = "py_ml_lab_demo_lessons_v1";
@@ -370,6 +374,7 @@ export const staticApi = {
       has_solution: Boolean(lesson.solution_code),
       from_other_langs: lesson.from_other_langs,
       related_drills: lesson.related_drills,
+      resources: lesson.resources ?? [],
       progress,
     };
   },
@@ -548,6 +553,7 @@ export const staticApi = {
       numpy: 0,
       pandas: 0,
       matplotlib: 0,
+      sklearn: 0,
     };
     const topics: string[] = [];
     let solvedCount = 0;
@@ -651,5 +657,16 @@ export const staticApi = {
       : null;
 
     return { user: userRes, reference: refRes, progress };
+  },
+
+  getReferenceHub: async (): Promise<ReferenceHubResponse> => {
+    const bundle = await loadBundle();
+    return (
+      bundle.reference ?? {
+        cheatsheets: [],
+        decision_tables: [],
+        datasets: [],
+      }
+    );
   },
 };

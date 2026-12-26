@@ -6,7 +6,7 @@ from pathlib import Path
 from .config import CURRICULUM_DIR, DRILLS_PATH
 from .models import DrillListResponse, DrillProgress, DrillSchema, DrillSummary
 
-CATEGORY_ORDER = {"python": 0, "numpy": 1, "pandas": 2, "matplotlib": 3}
+CATEGORY_ORDER = {"python": 0, "numpy": 1, "pandas": 2, "matplotlib": 3, "sklearn": 4}
 
 
 def _discover_drill_files(drills_path: Path | None = None) -> list[Path]:
@@ -52,7 +52,13 @@ def build_drill_list(
 ) -> DrillListResponse:
     drills = load_drills(drills_path)
     topics_seen: list[str] = []
-    categories: dict[str, int] = {"python": 0, "numpy": 0, "pandas": 0, "matplotlib": 0}
+    categories: dict[str, int] = {
+        "python": 0,
+        "numpy": 0,
+        "pandas": 0,
+        "matplotlib": 0,
+        "sklearn": 0,
+    }
     summaries: list[DrillSummary] = []
     solved_count = 0
 

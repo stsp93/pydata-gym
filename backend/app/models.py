@@ -4,9 +4,19 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+DrillCategoryLiteral = Literal["python", "numpy", "pandas", "matplotlib", "sklearn"]
+
+
 class SourceRef(BaseModel):
     book: str
     pages: str
+
+
+class ExternalResource(BaseModel):
+    title: str
+    url: str
+    source: str
+    kind: Literal["docs", "tutorial", "cheatsheet", "book"] = "docs"
 
 
 class PredictQuiz(BaseModel):
@@ -51,6 +61,7 @@ class LessonSchema(BaseModel):
     solution_code: str | None = None
     from_other_langs: list[LanguageBridgeItem] = Field(default_factory=list)
     related_drills: list[str] = Field(default_factory=list)
+    resources: list[ExternalResource] = Field(default_factory=list)
 
 
 class TrackModuleSchema(BaseModel):
@@ -146,6 +157,7 @@ class LessonDetailResponse(BaseModel):
     has_solution: bool
     from_other_langs: list[LanguageBridgeItem] = Field(default_factory=list)
     related_drills: list[str] = Field(default_factory=list)
+    resources: list[ExternalResource] = Field(default_factory=list)
     progress: LessonProgress
 
 
@@ -230,7 +242,7 @@ class DrillSchema(BaseModel):
     title: str
     prompt_md: str
     difficulty: int = Field(ge=1, le=3)
-    category: Literal["python", "numpy", "pandas", "matplotlib"] = "numpy"
+    category: DrillCategoryLiteral = "numpy"
     topic: str
     source: str = "NumPy 100 Exercises"
     hint: str
@@ -251,7 +263,7 @@ class DrillSummary(BaseModel):
     number: int
     title: str
     difficulty: int
-    category: Literal["python", "numpy", "pandas", "matplotlib"] = "numpy"
+    category: DrillCategoryLiteral = "numpy"
     topic: str
     has_tests: bool = False
     solved: bool
@@ -271,7 +283,7 @@ class DrillDetailResponse(BaseModel):
     title: str
     prompt_md: str
     difficulty: int
-    category: Literal["python", "numpy", "pandas", "matplotlib"] = "numpy"
+    category: DrillCategoryLiteral = "numpy"
     topic: str
     source: str = "NumPy 100 Exercises"
     hint: str
@@ -299,3 +311,53 @@ class DrillSolvedRequest(BaseModel):
 class DrillSolutionResponse(BaseModel):
     drill_id: str
     solution_code: str
+
+
+class CheatSheetItem(BaseModel):
+    id: str
+    category: DrillCategoryLiteral
+    title: str
+    subtitle: str = ""
+    symptom_tags: list[str] = Field(default_factory=list)
+    summary_md: str
+    snippet: str
+    related_lessons: list[str] = Field(default_factory=list)
+    doc_url: str = ""
+    doc_label: str = ""
+
+
+class DecisionTableSchema(BaseModel):
+    id: str
+    category: DrillCategoryLiteral
+    title: str
+    description: str = ""
+    headers: list[str]
+    rows: list[list[str]]
+
+
+class DatasetColumnSummary(BaseModel):
+    name: str
+    dtype: str
+    missing_count: int = 0
+    sample_values: list[str] = Field(default_factory=list)
+
+
+class DatasetCatalogItem(BaseModel):
+    filename: str
+    title: str
+    task_type: str
+    rows: int
+    cols: int
+    size_kb: float
+    license_source: str
+    description: str
+    load_snippet: str
+    columns: list[DatasetColumnSummary] = Field(default_factory=list)
+    preview_rows: list[dict[str, str]] = Field(default_factory=list)
+    related_lessons: list[str] = Field(default_factory=list)
+
+
+class ReferenceHubResponse(BaseModel):
+    cheatsheets: list[CheatSheetItem] = Field(default_factory=list)
+    decision_tables: list[DecisionTableSchema] = Field(default_factory=list)
+    datasets: list[DatasetCatalogItem] = Field(default_factory=list)

@@ -12,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import curriculum as curriculum_service
 from . import drills as drills_service
 from . import executor as executor_service
-from .config import CURRICULUM_DIR, DATA_DIR, EXECUTION_TIMEOUT_SECONDS, get_venv_python
+from . import reference as reference_service
+from .config import CURRICULUM_DIR, DATA_DIR, DATASETS_DIR, EXECUTION_TIMEOUT_SECONDS, get_venv_python
 from .db import LabDatabase, db as default_db
 from .models import (
     CurriculumResponse,
@@ -32,6 +33,7 @@ from .models import (
     LessonProgress,
     PredictSubmitRequest,
     PredictSubmitResponse,
+    ReferenceHubResponse,
     ReviewSubmitRequest,
     SaveLessonRequest,
     SaveLessonResponse,
@@ -42,10 +44,12 @@ def create_app(
     database: LabDatabase | None = None,
     curriculum_dir: Path | None = None,
     drills_path: Path | None = None,
+    datasets_dir: Path | None = None,
 ) -> FastAPI:
     active_db = database or default_db
     active_curriculum_dir = curriculum_dir or CURRICULUM_DIR
     active_drills_path = drills_path or active_curriculum_dir
+    active_datasets_dir = datasets_dir or DATASETS_DIR
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -122,6 +126,7 @@ def create_app(
             has_solution=bool(lesson.solution_code),
             from_other_langs=lesson.from_other_langs,
             related_drills=lesson.related_drills,
+            resources=lesson.resources,
             progress=progress,
         )
 
@@ -293,6 +298,10 @@ def create_app(
                 executor_service.execute_python, drill.solution_code, "run", ""
             )
         return DrillExecuteResponse(user=user_res, reference=ref_res, progress=progress)
+
+    @app.get("/api/reference", response_model=ReferenceHubResponse)
+    def get_reference_hub() -> ReferenceHubResponse:
+        return reference_service.build_reference_hub(active_curriculum_dir, active_datasets_dir)
 
     return app
 

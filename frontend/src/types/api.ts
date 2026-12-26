@@ -3,6 +3,13 @@ export interface SourceRef {
   pages: string;
 }
 
+export interface ExternalResource {
+  title: string;
+  url: string;
+  source: string;
+  kind: "docs" | "tutorial" | "cheatsheet" | "book";
+}
+
 export interface PredictQuiz {
   prompt: string;
   options: string[];
@@ -92,6 +99,7 @@ export interface LessonDetail {
   has_solution: boolean;
   from_other_langs: LanguageBridgeItem[];
   related_drills: string[];
+  resources: ExternalResource[];
   progress: LessonProgress;
 }
 
@@ -152,7 +160,7 @@ export interface DrillProgress {
   updated_at: string | null;
 }
 
-export type DrillCategory = "python" | "numpy" | "pandas" | "matplotlib";
+export type DrillCategory = "python" | "numpy" | "pandas" | "matplotlib" | "sklearn";
 
 export interface DrillSummary {
   id: string;
@@ -193,4 +201,54 @@ export interface DrillExecuteResponse {
   user: ExecuteResponse;
   reference: ExecuteResponse | null;
   progress: DrillProgress;
+}
+
+export interface CheatSheetItem {
+  id: string;
+  category: DrillCategory;
+  title: string;
+  subtitle: string;
+  symptom_tags: string[];
+  summary_md: string;
+  snippet: string;
+  related_lessons: string[];
+  doc_url: string;
+  doc_label: string;
+}
+
+export interface DecisionTable {
+  id: string;
+  category: DrillCategory;
+  title: string;
+  description: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface DatasetColumnSummary {
+  name: string;
+  dtype: string;
+  missing_count: number;
+  sample_values: string[];
+}
+
+export interface DatasetCatalogItem {
+  filename: string;
+  title: string;
+  task_type: string;
+  rows: number;
+  cols: number;
+  size_kb: number;
+  license_source: string;
+  description: string;
+  load_snippet: string;
+  columns: DatasetColumnSummary[];
+  preview_rows: Record<string, string>[];
+  related_lessons: string[];
+}
+
+export interface ReferenceHubResponse {
+  cheatsheets: CheatSheetItem[];
+  decision_tables: DecisionTable[];
+  datasets: DatasetCatalogItem[];
 }

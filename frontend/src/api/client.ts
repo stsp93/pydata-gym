@@ -10,6 +10,7 @@ import type {
   LessonDetail,
   LessonProgress,
   PredictSubmitResponse,
+  ReferenceHubResponse,
 } from "../types/api";
 import { staticApi } from "./staticClient";
 
@@ -110,6 +111,8 @@ const httpApi = {
       method: "POST",
       body: JSON.stringify({ code, compare_reference: compareReference }),
     }),
+
+  getReferenceHub: () => request<ReferenceHubResponse>("/api/reference"),
 };
 
 export const api = IS_STATIC_DEMO ? staticApi : httpApi;
