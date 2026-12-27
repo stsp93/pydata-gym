@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import type { ExecuteResponse, LessonDetail, LessonSummary } from "../types/api";
+import type { DatasetCatalogItem, ExecuteResponse, LessonDetail, LessonSummary } from "../types/api";
 import { ConceptPane } from "./ConceptPane";
 import { CodeEditorPane } from "./CodeEditorPane";
 import { OutputPanel } from "./OutputPanel";
@@ -9,8 +9,10 @@ interface LessonWorkspaceProps {
   lesson: LessonDetail;
   prevLesson: LessonSummary | null;
   nextLesson: LessonSummary | null;
+  datasets?: DatasetCatalogItem[];
   onNavigateLesson: (lessonId: string) => void;
   onOpenDrill: (drillId: string) => void;
+  onOpenDatasetExplorer?: () => void;
   onLessonUpdated: (updated: LessonDetail) => void;
   onRefreshCurriculum: () => Promise<void>;
 }
@@ -19,8 +21,10 @@ export function LessonWorkspace({
   lesson,
   prevLesson,
   nextLesson,
+  datasets,
   onNavigateLesson,
   onOpenDrill,
+  onOpenDatasetExplorer,
   onLessonUpdated,
   onRefreshCurriculum,
 }: LessonWorkspaceProps) {
@@ -219,6 +223,8 @@ export function LessonWorkspace({
             saveStatus={saveStatus}
             isRunning={isRunning}
             runningMode={runningMode}
+            datasets={datasets}
+            onOpenDatasetExplorer={onOpenDatasetExplorer}
             onChange={handleCodeChange}
             onRun={() => handleExecute("run")}
             onRunTests={() => handleExecute("test")}

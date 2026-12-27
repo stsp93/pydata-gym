@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 from backend.app.config import CURRICULUM_DIR, DATASETS_DIR  # noqa: E402
 from backend.app.curriculum import load_all_lessons, load_tracks  # noqa: E402
 from backend.app.drills import load_drills  # noqa: E402
+from backend.app.reference import build_reference_hub  # noqa: E402
 
 
 def build_demo_bundle(out_dir: Path) -> None:
@@ -33,12 +34,14 @@ def build_demo_bundle(out_dir: Path) -> None:
         for lesson_id, lesson in sorted(load_all_lessons(CURRICULUM_DIR).items())
     }
     drills = [d.model_dump() for d in load_drills(CURRICULUM_DIR)]
+    reference = build_reference_hub(CURRICULUM_DIR, DATASETS_DIR).model_dump()
 
     bundle = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "tracks": tracks,
         "lessons": lessons,
         "drills": drills,
+        "reference": reference,
     }
     bundle_path = out_dir / "bundle.json"
     bundle_path.write_text(json.dumps(bundle, separators=(",", ":")), encoding="utf-8")
@@ -55,8 +58,9 @@ def build_demo_bundle(out_dir: Path) -> None:
 
     print(
         f"Built static demo bundle in {out_dir}:\n"
-        f"  - bundle.json: {len(tracks)} tracks, {len(lessons)} lessons, {len(drills)} drills "
-        f"({bundle_path.stat().st_size / 1024:.1f} KB)\n"
+        f"  - bundle.json: {len(tracks)} tracks, {len(lessons)} lessons, {len(drills)} drills, "
+        f"{len(reference['cheatsheets'])} cheatsheets, {len(reference['decision_tables'])} tables, "
+        f"{len(reference['datasets'])} datasets ({bundle_path.stat().st_size / 1024:.1f} KB)\n"
         f"  - datasets.json: {len(datasets)} CSVs ({datasets_path.stat().st_size / 1024:.1f} KB)\n"
         f"  - runner_harness.py: {harness_dst.stat().st_size / 1024:.1f} KB"
     )

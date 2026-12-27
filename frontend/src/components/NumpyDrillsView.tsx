@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { api } from "../api/client";
 import type {
+  DatasetCatalogItem,
   DrillCategory,
   DrillDetail,
   DrillExecuteResponse,
@@ -26,6 +27,8 @@ import { CodeEditorPane } from "./CodeEditorPane";
 
 interface NumpyDrillsViewProps {
   initialDrillId?: string | null;
+  datasets?: DatasetCatalogItem[];
+  onOpenDatasetExplorer?: () => void;
   onSolvedCountChange?: (solved: number, total: number) => void;
 }
 
@@ -49,6 +52,11 @@ function categoryPillClasses(cat: DrillCategory, active = false): string {
       ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40"
       : "bg-cyan-500/15 text-cyan-300";
   }
+  if (cat === "sklearn") {
+    return active
+      ? "bg-rose-500/20 text-rose-200 ring-1 ring-rose-500/40"
+      : "bg-rose-500/15 text-rose-300";
+  }
   return active
     ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-500/40"
     : "bg-sky-500/15 text-sky-300";
@@ -58,11 +66,14 @@ function categoryLabel(cat: DrillCategory): string {
   if (cat === "python") return "Python";
   if (cat === "pandas") return "Pandas";
   if (cat === "matplotlib") return "Matplotlib";
+  if (cat === "sklearn") return "Sklearn";
   return "NumPy";
 }
 
 export function NumpyDrillsView({
   initialDrillId,
+  datasets,
+  onOpenDatasetExplorer,
   onSolvedCountChange,
 }: NumpyDrillsViewProps) {
   const [listData, setListData] = useState<DrillListResponse | null>(null);
@@ -115,9 +126,15 @@ export function NumpyDrillsView({
 
   useEffect(() => {
     const target = initialDrillId || "py-001";
-    if (target.startsWith("py-")) setCategoryFilter("all");
-    else if (target.startsWith("np100-")) setCategoryFilter("all");
-    else if (target.startsWith("pd-")) setCategoryFilter("all");
+    if (
+      target.startsWith("py-") ||
+      target.startsWith("np100-") ||
+      target.startsWith("pd-") ||
+      target.startsWith("mpl-") ||
+      target.startsWith("sk-")
+    ) {
+      setCategoryFilter("all");
+    }
     void loadDrill(target);
   }, [initialDrillId, loadDrill]);
 
@@ -253,7 +270,7 @@ export function NumpyDrillsView({
               <h2 className="text-sm font-semibold text-slate-100">Practice Gym</h2>
             </div>
             <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
-              {listData?.solved_count ?? 0}/{listData?.total ?? 280}
+              {listData?.solved_count ?? 0}/{listData?.total ?? 410}
             </span>
           </div>
 
@@ -268,11 +285,12 @@ export function NumpyDrillsView({
           <div className="flex flex-wrap gap-1">
             {(
               [
-                { id: "all", label: "All", count: listData?.total ?? 280 },
+                { id: "all", label: "All", count: listData?.total ?? 410 },
                 { id: "python", label: "Py", count: listData?.categories?.python ?? 120 },
                 { id: "numpy", label: "NP", count: listData?.categories?.numpy ?? 100 },
-                { id: "pandas", label: "PD", count: listData?.categories?.pandas ?? 40 },
-                { id: "matplotlib", label: "MPL", count: listData?.categories?.matplotlib ?? 20 },
+                { id: "pandas", label: "PD", count: listData?.categories?.pandas ?? 90 },
+                { id: "matplotlib", label: "MPL", count: listData?.categories?.matplotlib ?? 40 },
+                { id: "sklearn", label: "SK", count: listData?.categories?.sklearn ?? 60 },
               ] as const
             ).map(({ id, label, count }) => {
               const active = categoryFilter === id;
@@ -546,6 +564,8 @@ export function NumpyDrillsView({
               isRunning={isRunning}
               runningMode={runningMode}
               testButtonLabel={drill.has_tests ? "Run Tests" : "Compare Ref"}
+              datasets={datasets}
+              onOpenDatasetExplorer={onOpenDatasetExplorer}
               onChange={handleCodeChange}
               onRun={() => void handleExecute(false)}
               onRunTests={() => void handleExecute(true)}

@@ -6,10 +6,12 @@ import rehypeKatex from "rehype-katex";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CalendarClock,
   CheckCircle2,
   Clock,
   Dumbbell,
+  ExternalLink,
 } from "lucide-react";
 import type { LessonDetail, LessonSummary } from "../types/api";
 import { LanguageBridgeCard } from "./LanguageBridgeCard";
@@ -167,25 +169,70 @@ export function ConceptPane({
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {lesson.related_drills.map((drillId) => {
+                const isSk = drillId.startsWith("sk-");
                 const label = drillId.startsWith("py-")
                   ? `Python #${Number(drillId.replace("py-", ""))}`
                   : drillId.startsWith("pd-")
                   ? `Pandas #${Number(drillId.replace("pd-", ""))}`
                   : drillId.startsWith("mpl-")
                   ? `Matplotlib #${Number(drillId.replace("mpl-", ""))}`
+                  : isSk
+                  ? `Sklearn #${Number(drillId.replace("sk-", ""))}`
                   : `NumPy #${Number(drillId.replace("np100-", ""))}`;
                 return (
                   <button
                     key={drillId}
                     type="button"
                     onClick={() => onOpenDrill(drillId)}
-                    className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] text-sky-200 transition hover:bg-sky-500/20"
+                    className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition ${
+                      isSk
+                        ? "border-rose-500/35 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+                        : "border-sky-500/35 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"
+                    }`}
                   >
                     {label} →
                   </button>
                 );
               })}
             </div>
+          </section>
+        )}
+
+        {lesson.resources && lesson.resources.length > 0 && (
+          <section className="rounded-xl border border-amber-500/25 bg-[#12161f] p-3.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+              <BookOpen className="h-3.5 w-3.5" />
+              Official Docs &amp; Deep Dives
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Authoritative documentation and open-access references for this mechanism:
+            </p>
+            <ul className="mt-2.5 space-y-1.5">
+              {lesson.resources.map((res, idx) => (
+                <li key={idx}>
+                  <a
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-[#0b1017] px-3 py-2 text-xs transition hover:border-amber-500/40 hover:bg-[#141b27]"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-slate-200 group-hover:text-amber-200">
+                        {res.title}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-slate-500">
+                        <span>{res.source}</span>
+                        <span>·</span>
+                        <span className="rounded bg-slate-800/90 px-1.5 py-0.2 font-mono text-[9.5px] uppercase text-slate-400">
+                          {res.kind}
+                        </span>
+                      </div>
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-amber-300" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

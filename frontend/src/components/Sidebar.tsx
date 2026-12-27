@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -15,13 +16,14 @@ import type { CurriculumResponse, LessonSummary, TrackWithLessons } from "../typ
 
 interface SidebarProps {
   curriculum: CurriculumResponse | null;
-  activeView: "lesson" | "drills" | "track_stub";
+  activeView: "lesson" | "drills" | "reference" | "track_stub";
   selectedLessonId: string | null;
   selectedTrackId: string | null;
   drillsSolved: number;
   drillsTotal: number;
   onSelectLesson: (lesson: LessonSummary) => void;
   onSelectDrills: () => void;
+  onSelectReference: () => void;
   onSelectStubTrack: (track: TrackWithLessons) => void;
 }
 
@@ -53,6 +55,7 @@ export function Sidebar({
   drillsTotal,
   onSelectLesson,
   onSelectDrills,
+  onSelectReference,
   onSelectStubTrack,
 }: SidebarProps) {
   const [expandedTracks, setExpandedTracks] = useState<Record<string, boolean>>({
@@ -103,12 +106,12 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* 2-Mode Switcher: Lab | Gym */}
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#0a0e14] p-1 ring-1 ring-slate-800">
+        {/* 3-Mode Switcher: Lab | Gym | Ref */}
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-[#0a0e14] p-1 ring-1 ring-slate-800">
           <button
             type="button"
             onClick={() => {
-              if (activeView === "drills" && curriculum) {
+              if ((activeView === "drills" || activeView === "reference") && curriculum) {
                 const target =
                   curriculum.tracks
                     .flatMap((t) => t.modules)
@@ -118,7 +121,7 @@ export function Sidebar({
                 if (target) onSelectLesson(target);
               }
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition ${
+            className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition ${
               activeView === "lesson" || activeView === "track_stub"
                 ? "bg-slate-800 text-emerald-300 shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
@@ -131,7 +134,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onSelectDrills}
-            className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition ${
+            className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition ${
               activeView === "drills"
                 ? "bg-slate-800 text-sky-300 shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
@@ -139,6 +142,19 @@ export function Sidebar({
           >
             <Dumbbell className="h-3.5 w-3.5 shrink-0" />
             Gym
+          </button>
+
+          <button
+            type="button"
+            onClick={onSelectReference}
+            className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition ${
+              activeView === "reference"
+                ? "bg-slate-800 text-amber-300 shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            Ref
           </button>
         </div>
       </div>

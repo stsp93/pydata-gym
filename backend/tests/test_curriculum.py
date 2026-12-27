@@ -28,27 +28,39 @@ def test_tracks_manifest_has_five_tracks() -> None:
 
 def test_curriculum_counts_and_drills() -> None:
     lessons = load_all_lessons()
-    assert len(lessons) == 41
+    assert len(lessons) == 65
+    drills = load_drills()
+    drill_ids = {d.id for d in drills}
+
     counts: dict[str, int] = {}
     for lesson in lessons.values():
         counts[lesson.track] = counts.get(lesson.track, 0) + 1
         assert lesson.solution_code, f"{lesson.id} missing solution_code"
         assert len(lesson.hints) >= 2, f"{lesson.id} needs >= 2 hints"
+        assert len(lesson.resources) >= 2, f"{lesson.id} needs >= 2 external resources"
+        assert len(lesson.related_drills) >= 2, f"{lesson.id} needs >= 2 related_drills"
+        for did in lesson.related_drills:
+            assert did in drill_ids, f"{lesson.id} references unknown drill {did}"
 
     assert counts == {
-        "python-zero": 11,
-        "numpy-mastery": 10,
-        "pandas-mastery": 9,
-        "matplotlib-viz": 8,
-        "core-ml": 3,
+        "python-zero": 14,
+        "numpy-mastery": 13,
+        "pandas-mastery": 13,
+        "matplotlib-viz": 11,
+        "core-ml": 14,
     }
 
-    drills = load_drills()
-    assert len(drills) == 280
+    assert len(drills) == 410
     by_cat: dict[str, int] = {}
     for d in drills:
         by_cat[d.category] = by_cat.get(d.category, 0) + 1
-    assert by_cat == {"python": 120, "numpy": 100, "pandas": 40, "matplotlib": 20}
+    assert by_cat == {
+        "python": 120,
+        "numpy": 100,
+        "pandas": 90,
+        "matplotlib": 40,
+        "sklearn": 60,
+    }
 
 
 @pytest.mark.parametrize("lesson_id", sorted(load_all_lessons().keys()))
@@ -75,6 +87,8 @@ def test_every_lesson_starter_fails_and_solution_passes(lesson_id: str) -> None:
         "np-06-linear-algebra-pca",
         "np-09-ml-from-scratch-numpy",
         "np-10-signals-convolution-fft",
+        "np-12-2d-kernels-image-patches",
+        "np-13-logistic-regression-softmax-scratch",
         "pd-04-groupby-merging-viz",
         "pd-05-time-series-rolling",
         "pd-09-strings-binning-eda",
@@ -86,7 +100,13 @@ def test_every_lesson_starter_fails_and_solution_passes(lesson_id: str) -> None:
         "mpl-06-annotations-storytelling",
         "mpl-07-3d-surfaces-contours",
         "mpl-08-styles-rcparams-dashboard",
+        "mpl-09-distributions-box-violin-ecdf",
+        "mpl-10-uncertainty-errorbars-residuals",
+        "mpl-11-ml-visual-diagnostics",
         "ml-02-binary-classification-metrics",
+        "ml-06-ridge-lasso-elasticnet",
+        "ml-08-validation-learning-curves",
+        "ml-14-pca-clustering-kmeans-dbscan",
     ],
 )
 def test_visual_lessons_render_plots_in_run_mode(lesson_id: str) -> None:
@@ -106,7 +126,7 @@ def test_all_auto_tested_drills_pass() -> None:
     import matplotlib.pyplot as plt
 
     auto_drills = [d for d in load_drills() if d.test_code]
-    assert len(auto_drills) == 200
+    assert len(auto_drills) == 350
     for drill in auto_drills:
         sol_mod = types.ModuleType("drill_sol")
         sys.modules["drill_sol"] = sol_mod
@@ -135,7 +155,7 @@ def test_all_sandbox_numpy_drills_are_deterministic_and_non_silent() -> None:
     import types
 
     sandbox_drills = [d for d in load_drills() if d.category == "numpy" and not d.test_code]
-    assert len(sandbox_drills) == 80
+    assert len(sandbox_drills) == 60
 
     for drill in sandbox_drills:
         outputs: list[str] = []

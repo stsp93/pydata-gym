@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorState, Prec } from "@codemirror/state";
 import {
   EditorView,
@@ -18,7 +18,8 @@ import {
 } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { tags } from "@lezer/highlight";
-import { CheckCheck, Loader2, Play, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Check, CheckCheck, Copy, Database, Loader2, Play, RotateCcw, X } from "lucide-react";
+import type { DatasetCatalogItem } from "../types/api";
 
 const labEditorTheme = EditorView.theme(
   {
@@ -80,6 +81,8 @@ interface CodeEditorPaneProps {
   isRunning: boolean;
   runningMode: "run" | "test" | null;
   testButtonLabel?: string;
+  datasets?: DatasetCatalogItem[];
+  onOpenDatasetExplorer?: () => void;
   onChange: (nextCode: string) => void;
   onRun: () => void;
   onRunTests: () => void;
@@ -93,6 +96,8 @@ export function CodeEditorPane({
   isRunning,
   runningMode,
   testButtonLabel = "Run Tests",
+  datasets,
+  onOpenDatasetExplorer,
   onChange,
   onRun,
   onRunTests,
@@ -102,6 +107,16 @@ export function CodeEditorPane({
   const viewRef = useRef<EditorView | null>(null);
   const callbacksRef = useRef({ onChange, onRun, onRunTests });
   callbacksRef.current = { onChange, onRun, onRunTests };
+  const [datasetsOpen, setDatasetsOpen] = useState(false);
+  const [copiedDs, setCopiedDs] = useState<string | null>(null);
+
+  const handleCopySnippet = (filename: string, snippet: string) => {
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(snippet);
+    }
+    setCopiedDs(filename);
+    window.setTimeout(() => setCopiedDs((p) => (p === filename ? null : p)), 1400);
+  };
 
   // Create editor once
   useEffect(() => {
@@ -176,7 +191,7 @@ export function CodeEditorPane({
   }, [code]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0c1118]">
+    <div className="relative flex h-full min-h-0 flex-col bg-[#0c1118]">
       {/* Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#101620] px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -193,6 +208,22 @@ export function CodeEditorPane({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {datasets && datasets.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setDatasetsOpen((v) => !v)}
+              title="Inspect bundled LAB_DATA_DIR CSV schemas"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-medium transition ${
+                datasetsOpen
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
+                  : "border-slate-700/90 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:text-slate-100"
+              }`}
+            >
+              <Database className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Datasets</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onReset}
@@ -237,6 +268,90 @@ export function CodeEditorPane({
           </button>
         </div>
       </div>
+
+      {/* Quick Dataset Schema Popover */}
+      {datasetsOpen && datasets && datasets.length > 0 && (
+        <div className="absolute right-3 top-12 z-30 w-[340px] max-w-[calc(100%-1.5rem)] max-h-80 overflow-y-auto rounded-xl border border-slate-700/90 bg-[#0f1622] p-3 shadow-2xl">
+          <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+              <Database className="h-3.5 w-3.5" />
+              Bundled CSVs (LAB_DATA_DIR)
+            </div>
+            <div className="flex items-center gap-2">
+              {onOpenDatasetExplorer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDatasetsOpen(false);
+                    onOpenDatasetExplorer();
+                  }}
+                  className="inline-flex items-center gap-0.5 text-[11px] text-sky-300 hover:text-sky-200"
+                >
+                  Explorer
+                  <ArrowUpRight className="h-3 w-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDatasetsOpen(false)}
+                className="text-slate-400 hover:text-slate-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <ul className="space-y-2">
+            {datasets.map((ds) => (
+              <li
+                key={ds.filename}
+                className="rounded-lg border border-slate-800/90 bg-[#0a0f17] p-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-[11.5px] font-semibold text-emerald-300">
+                    {ds.filename}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopySnippet(ds.filename, ds.load_snippet)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 hover:text-white"
+                  >
+                    {copiedDs === ds.filename ? (
+                      <>
+                        <Check className="h-2.5 w-2.5 text-emerald-400" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-2.5 w-2.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                  {ds.rows} rows × {ds.cols} cols · {ds.task_type}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {ds.columns.slice(0, 8).map((c) => (
+                    <span
+                      key={c.name}
+                      className="rounded bg-slate-800/80 px-1.5 py-0.2 font-mono text-[10px] text-slate-300"
+                    >
+                      {c.name}
+                    </span>
+                  ))}
+                  {ds.columns.length > 8 && (
+                    <span className="font-mono text-[10px] text-slate-500">
+                      +{ds.columns.length - 8} more
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* CodeMirror mount */}
       <div ref={hostRef} className="min-h-0 flex-1 overflow-hidden" />

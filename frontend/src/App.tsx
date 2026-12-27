@@ -3,23 +3,32 @@ import { AlertCircle, Cpu, Loader2, RotateCcw } from "lucide-react";
 import { api, IS_STATIC_DEMO } from "./api/client";
 import { pyodideRuntime, type PyodideStatus } from "./api/pyodideRuntime";
 import { resetStaticDemoProgress } from "./api/staticClient";
-import type { CurriculumResponse, LessonDetail, LessonSummary, TrackWithLessons } from "./types/api";
+import type {
+  CurriculumResponse,
+  LessonDetail,
+  LessonSummary,
+  ReferenceHubResponse,
+  TrackWithLessons,
+} from "./types/api";
 import { Sidebar } from "./components/Sidebar";
 import { LessonWorkspace } from "./components/LessonWorkspace";
 import { NumpyDrillsView } from "./components/NumpyDrillsView";
+import { ReferenceHubView } from "./components/ReferenceHubView";
 import { TrackStubView } from "./components/TrackStubView";
 
-type ActiveView = "lesson" | "drills" | "track_stub";
+type ActiveView = "lesson" | "drills" | "reference" | "track_stub";
 
 export default function App() {
   const [curriculum, setCurriculum] = useState<CurriculumResponse | null>(null);
+  const [referenceHub, setReferenceHub] = useState<ReferenceHubResponse | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>("lesson");
+  const [referenceSubTab, setReferenceSubTab] = useState<"cheatsheets" | "datasets">("cheatsheets");
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [selectedStubTrackId, setSelectedStubTrackId] = useState<string | null>(null);
   const [selectedDrillId, setSelectedDrillId] = useState<string | null>(null);
 
   const [drillsSolved, setDrillsSolved] = useState<number>(0);
-  const [drillsTotal, setDrillsTotal] = useState<number>(280);
+  const [drillsTotal, setDrillsTotal] = useState<number>(410);
 
   const [lesson, setLesson] = useState<LessonDetail | null>(null);
   const [loadingLesson, setLoadingLesson] = useState(false);
@@ -59,6 +68,15 @@ export default function App() {
     }
   }, []);
 
+  const loadReferenceHub = useCallback(async () => {
+    try {
+      const hub = await api.getReferenceHub();
+      setReferenceHub(hub);
+    } catch {
+      // ignore if backend unavailable
+    }
+  }, []);
+
   const openLesson = useCallback(async (lessonId: string) => {
     setActiveView("lesson");
     setSelectedLessonId(lessonId);
@@ -77,7 +95,7 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      const [data] = await Promise.all([loadCurriculum(), loadDrillStats()]);
+      const [data] = await Promise.all([loadCurriculum(), loadDrillStats(), loadReferenceHub()]);
       if (!data) return;
       const firstLesson = data.tracks
         .flatMap((t) => t.modules)
@@ -86,12 +104,18 @@ export default function App() {
         await openLesson(firstLesson.id);
       }
     })();
-  }, [loadCurriculum, loadDrillStats, openLesson]);
+  }, [loadCurriculum, loadDrillStats, loadReferenceHub, openLesson]);
 
   const orderedLessons = useMemo<LessonSummary[]>(() => {
     if (!curriculum) return [];
     return curriculum.tracks.flatMap((t) => t.modules).flatMap((m) => m.lessons);
   }, [curriculum]);
+
+  const lessonsById = useMemo<Record<string, LessonSummary>>(() => {
+    const map: Record<string, LessonSummary> = {};
+    for (const l of orderedLessons) map[l.id] = l;
+    return map;
+  }, [orderedLessons]);
 
   const currentLessonIdx = orderedLessons.findIndex((l) => l.id === selectedLessonId);
   const prevLesson = currentLessonIdx > 0 ? orderedLessons[currentLessonIdx - 1] : null;
@@ -114,6 +138,11 @@ export default function App() {
     setActiveView("drills");
   };
 
+  const handleOpenReference = (subTab: "cheatsheets" | "datasets" = "cheatsheets") => {
+    setReferenceSubTab(subTab);
+    setActiveView("reference");
+  };
+
   const activeStubTrack = curriculum?.tracks.find((t) => t.id === selectedStubTrackId) ?? null;
 
   return (
@@ -127,6 +156,7 @@ export default function App() {
         drillsTotal={drillsTotal}
         onSelectLesson={handleSelectLesson}
         onSelectDrills={() => setActiveView("drills")}
+        onSelectReference={() => handleOpenReference("cheatsheets")}
         onSelectStubTrack={handleSelectStubTrack}
       />
 
@@ -184,10 +214,22 @@ export default function App() {
         {activeView === "drills" && (
           <NumpyDrillsView
             initialDrillId={selectedDrillId}
+            datasets={referenceHub?.datasets}
+            onOpenDatasetExplorer={() => handleOpenReference("datasets")}
             onSolvedCountChange={(solved, total) => {
               setDrillsSolved(solved);
               setDrillsTotal(total);
             }}
+          />
+        )}
+
+        {activeView === "reference" && (
+          <ReferenceHubView
+            key={referenceSubTab}
+            hub={referenceHub}
+            lessonsById={lessonsById}
+            initialSubTab={referenceSubTab}
+            onNavigateLesson={(id) => void openLesson(id)}
           />
         )}
 
@@ -207,8 +249,10 @@ export default function App() {
                 lesson={lesson}
                 prevLesson={prevLesson}
                 nextLesson={nextLesson}
+                datasets={referenceHub?.datasets}
                 onNavigateLesson={(id) => void openLesson(id)}
                 onOpenDrill={handleOpenDrill}
+                onOpenDatasetExplorer={() => handleOpenReference("datasets")}
                 onLessonUpdated={setLesson}
                 onRefreshCurriculum={async () => {
                   await loadCurriculum();
